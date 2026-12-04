@@ -4,7 +4,8 @@ Linux administration, Bash automation, networking troubleshooting, NGINX reverse
 
 ## Environment
 Target: Ubuntu 22.04/24.04 on a local VM or AWS EC2, with systemd and sudo.
-Record your own details here before submitting: OS version, VM type, IP address.
+Run on my laptop: Ubuntu 24.04.5 LTS on WSL2 (kernel 6.18.33.2-microsoft-standard-WSL2), 12 CPUs,
+7.6 GiB memory, IP 172.17.25.212 (private WSL address). Results: `evidence/server-results/`.
 
 ## Architecture
 ```
@@ -61,10 +62,13 @@ It does not enable the firewall, reboot the server or take screenshots.
 Tested on Ubuntu 24.04 in a systemd container.
 
 ## Testing status
-Run on Ubuntu 24.04 in containers (see `evidence/`), including systemd services, crash restart,
-container restart, `ufw`, outside access to the ports and both cron jobs (`evidence/09-...`).
-**Still to verify on the real server:** a true reboot, access from another machine, cloud security group,
-and the screenshots.
+**Run on Ubuntu 24.04.5 (WSL2), see `evidence/server-results/`:** users and 10 permission checks, permission
+issue fix, top disk directories and process list, NGINX with HTTPS redirect and security headers, 502 when the
+API is stopped, services active and enabled, health script (healthy and with NGINX stopped), backup and restore.
+
+**Run earlier in test containers (`evidence/`):** crash restart, `ufw`, outside access to ports, cron jobs.
+
+**Not verified:** a true reboot, access from another machine, a cloud security group. Screenshots not yet added.
 
 ## Security
 No keys, passwords or backup archives are committed (`.gitignore`). The certificate is generated on the server.
