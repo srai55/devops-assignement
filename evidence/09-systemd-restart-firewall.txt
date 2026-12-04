@@ -1,0 +1,38 @@
+Test system: Ubuntu 24.04 with systemd, running in a privileged container (not a VM, not EC2).
+"Restart" below means a container restart, used in place of a reboot.
+Outputs are excerpts from the real run.
+
+## Permission tests
+10 of 10 PASS
+
+## Services after setup-nginx.sh
+nginx            active enabled
+company-frontend active enabled
+company-api      active enabled
+GET https://app.company.local/api/health -> {"status": "ok"}
+
+## ufw status
+Status: active
+Default: deny (incoming), allow (outgoing), deny (routed)
+22/tcp ALLOW IN, 80/tcp ALLOW IN, 443/tcp ALLOW IN
+
+## Kill the API process (SIGKILL), wait 6 s
+company-api: active   (restarted by systemd)
+
+## After restart
+system: running
+nginx, company-frontend, company-api, cron, ufw: active
+health script: critical=0 warnings=0, exit=0
+
+## Access from outside the server (172.17.0.2)
+http://IP/            -> 301
+https://IP/           -> 200
+http://IP:3000/       -> 000 (not reachable)
+http://IP:5000/health -> 000 (not reachable)
+https://IP/api/admin  -> 403
+
+## Cron (schedules temporarily set to every minute)
+2026-12-04 06:06:01 backup created: company-app_2026-12-04_060601.tar.gz
+2026-12-04 06:07:01 backup created: company-app_2026-12-04_060701.tar.gz
+2026-12-04 06:06:02 health summary: critical=0 warnings=0
+2026-12-04 06:07:02 health summary: critical=0 warnings=0

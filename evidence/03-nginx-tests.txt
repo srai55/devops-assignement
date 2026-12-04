@@ -1,0 +1,42 @@
+$ curl -sI http://app.company.local/
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Fri, 04 Dec 2026 05:32:08 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://app.company.local/
+
+
+$ curl -sk --max-time 5 -D - https://app.company.local/
+HTTP/1.1 200 OK
+Server: nginx
+Date: Fri, 04 Dec 2026 05:32:08 GMT
+Content-Type: text/html
+Content-Length: 30
+Connection: keep-alive
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Content-Security-Policy: default-src 'self'
+
+<h1>Company App frontend</h1>
+
+$ curl -sk --max-time 5 https://app.company.local/api/hello
+{"service": "api", "path": "/api/hello", "host": "app.company.local", "x_real_ip": "127.0.0.1", "x_forwarded_for": "127.0.0.1", "x_forwarded_proto": "https"}
+$ curl -sk --max-time 5 -o /dev/null -w '%{http_code}' https://app.company.local/api/admin
+200
+$ curl -sk --max-time 5 -o /dev/null -w '%{http_code}' https://192.0.2.2/api/admin
+403
+$ ss -ltnp | grep -E ':(80|443|3000|5000) '
+LISTEN 0      5          127.0.0.1:5000       0.0.0.0:*    users:(("python3",pid=1157,fd=3))                                              
+LISTEN 0      5          127.0.0.1:3000       0.0.0.0:*    users:(("python3",pid=1156,fd=3))                                              
+LISTEN 0      511          0.0.0.0:80         0.0.0.0:*    users:(("nginx",pid=1293,fd=7),("nginx",pid=1292,fd=7),("nginx",pid=1291,fd=7))
+LISTEN 0      511          0.0.0.0:443        0.0.0.0:*    users:(("nginx",pid=1293,fd=8),("nginx",pid=1292,fd=8),("nginx",pid=1291,fd=8))
+
+$ tail -3 /var/log/nginx/company-app.access.log
+127.0.0.1 - - [04/Dec/2026:11:02:08 +0530] "GET /api/hello HTTP/1.1" 200 157 "-" "curl/8.5.0"
+127.0.0.1 - - [04/Dec/2026:11:02:08 +0530] "GET /api/admin HTTP/1.1" 200 157 "-" "curl/8.5.0"
+192.0.2.2 - - [04/Dec/2026:11:02:08 +0530] "GET /api/admin HTTP/1.1" 403 146 "-" "curl/8.5.0"
+

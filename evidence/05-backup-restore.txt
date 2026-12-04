@@ -1,0 +1,15 @@
+2026-12-04 11:01:40 backup created: /tmp/bk/company-app_2026-12-04_110140.tar.gz (4.0K)
+2026-12-04 11:01:41 backup created: /tmp/bk/company-app_2026-12-04_110141.tar.gz (4.0K)
+2026-12-04 11:01:42 backup created: /tmp/bk/company-app_2026-12-04_110142.tar.gz (4.0K)
+2026-12-04 11:01:43 backup created: /tmp/bk/company-app_2026-12-04_110143.tar.gz (4.0K)
+2026-12-04 11:01:44 backup created: /tmp/bk/company-app_2026-12-04_110144.tar.gz (4.0K)
+2026-12-04 11:01:45 backup created: /tmp/bk/company-app_2026-12-04_110145.tar.gz (4.0K)
+2026-12-04 11:01:46 backup created: /tmp/bk/company-app_2026-12-04_110146.tar.gz (4.0K)
+2026-12-04 11:01:47 backup created: /tmp/bk/company-app_2026-12-04_110147.tar.gz (4.0K)
+2026-12-04 11:01:47 removed old backup: /tmp/bk/company-app_2026-12-04_110140.tar.gz
+2026-12-04 11:01:48 backup created: /tmp/bk/company-app_2026-12-04_110148.tar.gz (4.0K)
+2026-12-04 11:01:48 removed old backup: /tmp/bk/company-app_2026-12-04_110141.tar.gz
+7
+company-app_2026-12-04_110148.tar.gz: OK
+Restored to /tmp/restore-test. Check it, then copy what you need into the live folder.
+RESTORE MATCHES

@@ -1,0 +1,10 @@
+# cron smoke test: schedule temporarily set to every minute
+2026-12-04 05:34:01+0000 [INFO] ---- health check on vm ----
+2026-12-04 05:34:02+0000 [OK  ] CPU 0%
+2026-12-04 05:34:02+0000 [OK  ] Memory 5%
+2026-12-04 05:34:02+0000 [OK  ] Disk / 17%
+2026-12-04 05:34:02+0000 [OK  ] NGINX is running
+2026-12-04 05:34:02+0000 [OK  ] Port 80 is listening
+2026-12-04 05:34:02+0000 [OK  ] Port 443 is listening
+2026-12-04 05:34:02+0000 [OK  ] Backend http://127.0.0.1:5000/health returned 200
+2026-12-04 05:34:02+0000 [INFO] summary: critical=0 warnings=0
