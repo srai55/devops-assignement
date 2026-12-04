@@ -1,0 +1,8 @@
+# Copy to /etc/logrotate.d/server-health
+/var/log/server-health.log {
+    weekly
+    rotate 4
+    compress
+    missingok
+    notifempty
+}
