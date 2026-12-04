@@ -50,6 +50,16 @@ Then follow `bash/README.md` (cron and failure simulation) and `linux/backup-and
 | DevOps user could not edit a config file in the permission test | `chmod 640` lowered the ACL mask to read only | use 660 on shared config files |
 | HTTPS test returned 403 from a proxy | the test machine had proxy environment variables | unset them (or `curl --noproxy '*'`) |
 
+## Run everything on your server
+On a fresh Ubuntu VM or EC2 used only for this lab:
+```bash
+sudo ./run-on-server.sh
+```
+It runs the setup and tests (including the top five disk directories and the process check) and writes the
+results to `evidence/server-results/`. It stops NGINX and the API for a few seconds to test failures.
+It does not enable the firewall, reboot the server or take screenshots.
+Tested on Ubuntu 24.04 in a systemd container.
+
 ## Testing status
 Run on Ubuntu 24.04 in containers (see `evidence/`), including systemd services, crash restart,
 container restart, `ufw`, outside access to the ports and both cron jobs (`evidence/09-...`).
