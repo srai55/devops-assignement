@@ -1,0 +1,77 @@
+$ ./nginx/setup-nginx.sh
+..+....+...+..+.........+.......+.....+.......+...+........+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*..+.........+...+.....+......+......+......+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*........+.+..+.......+......+..+.+............+........+.+...+..+.............+..+.+.................+......+....+...+.....+...+......+...+.+............+.........+.....+................+...+..+.......+...+.....+....+.........+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.+..............+.......+...+......+.....+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*....+........+.+.........+...+............+..................+..+.+..............................+..+.........+.+.....+....+.....+...+.......+...........+...+....+..+...+.+......+......+...............+........+......+.............+...+..+.+......+.....+......+....+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*.......+.+......+....................+...+...+....+.....+.........+....+.....+............+.........+.+...+...+.....+...+...............+.+........+.+..+.......+........+....+...........+...+....+......+......+.........+......+......+...+......+...+...+..+............+...+.+.....+......+.+..+.......+......+.................+.+..+.......+.....+......+.......+..............+.+...+..............+.+.....+.+......+..+..........................................+...+.+.....+..........+.....+......+..........+........+.+......+...+........+...+.+...+......+..+.......+........+............................+..+...................+.....+.+...+..+...+......+......+....+.....+.........+......+...+...+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+-----
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable nginx
+Created symlink /etc/systemd/system/multi-user.target.wants/company-frontend.service → /etc/systemd/system/company-frontend.service.
+Created symlink /etc/systemd/system/multi-user.target.wants/company-api.service → /etc/systemd/system/company-api.service.
+Test: curl -k https://app.company.local/api/hello
+exit=0
+
+$ nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+exit=0
+
+$ systemctl is-active nginx company-frontend company-api
+active
+active
+active
+exit=0
+
+$ systemctl is-enabled nginx company-frontend company-api
+enabled
+enabled
+enabled
+exit=0
+
+$ curl -sI --noproxy '*' http://app.company.local/
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Fri, 04 Dec 2026 11:16:59 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://app.company.local/
+
+exit=0
+
+$ curl -skf --noproxy '*' -D - https://app.company.local/
+HTTP/1.1 200 OK
+Server: nginx
+Date: Fri, 04 Dec 2026 11:16:59 GMT
+Content-Type: text/html
+Content-Length: 30
+Connection: keep-alive
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Content-Security-Policy: default-src 'self'
+
+<h1>Company App frontend</h1>
+exit=0
+
+$ curl -skf --noproxy '*' https://app.company.local/api/hello; echo
+{"service": "api", "path": "/api/hello", "host": "app.company.local", "x_real_ip": "127.0.0.1", "x_forwarded_for": "127.0.0.1", "x_forwarded_proto": "https"}
+exit=0
+
+$ ss -ltnp
+State  Recv-Q Send-Q  Local Address:Port Peer Address:PortProcess                                                                                                                                                                                                                                                                                                                                      
+LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:(("python3",pid=1705,fd=3))                                                                                                                                                                                                                                                                                                           
+LISTEN 0      1000   10.255.255.254:53        0.0.0.0:*                                                                                                                                                                                                                                                                                                                                                
+LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:(("python3",pid=1706,fd=3))                                                                                                                                                                                                                                                                                                           
+LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:(("nginx",pid=1726,fd=35),("nginx",pid=1725,fd=35),("nginx",pid=1724,fd=35),("nginx",pid=1723,fd=35),("nginx",pid=1722,fd=35),("nginx",pid=1721,fd=35),("nginx",pid=1720,fd=35),("nginx",pid=1719,fd=35),("nginx",pid=1718,fd=35),("nginx",pid=1717,fd=35),("nginx",pid=1715,fd=35),("nginx",pid=1714,fd=35),("nginx",pid=1302,fd=35))
+LISTEN 0      4096       127.0.0.54:53        0.0.0.0:*    users:(("systemd-resolve",pid=133,fd=17))                                                                                                                                                                                                                                                                                                   
+LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=1726,fd=5),("nginx",pid=1725,fd=5),("nginx",pid=1724,fd=5),("nginx",pid=1723,fd=5),("nginx",pid=1722,fd=5),("nginx",pid=1721,fd=5),("nginx",pid=1720,fd=5),("nginx",pid=1719,fd=5),("nginx",pid=1718,fd=5),("nginx",pid=1717,fd=5),("nginx",pid=1715,fd=5),("nginx",pid=1714,fd=5),("nginx",pid=1302,fd=5))             
+LISTEN 0      4096    127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=133,fd=15))                                                                                                                                                                                                                                                                                                   
+exit=0
+
+$ systemctl stop company-api; curl -sk --noproxy '*' -o /dev/null -w 'API stopped: HTTP %{http_code}\n' https://app.company.local/api/hello; systemctl start company-api; sleep 2; tail -n 3 /var/log/nginx/company-app.error.log
+API stopped: HTTP 502
+2026/12/04 11:16:59 [error] 1717#1717: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
+exit=0
+

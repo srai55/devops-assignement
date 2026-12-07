@@ -1,0 +1,12 @@
+[Unit]
+Description=Company frontend app
+After=network.target
+
+[Service]
+User=companyapp
+ExecStart=/usr/bin/python3 /opt/company-app/app/server.py frontend
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

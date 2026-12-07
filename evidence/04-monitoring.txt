@@ -1,0 +1,30 @@
+$ nginx -s stop
+2026/12/04 11:01:36 [notice] 1248#1248: signal process started
+2026-12-04 11:01:37+0530 [INFO] ---- health check on vm ----
+2026-12-04 11:01:38+0530 [OK  ] CPU 0%
+2026-12-04 11:01:38+0530 [OK  ] Memory 5%
+2026-12-04 11:01:38+0530 [OK  ] Disk / 17%
+2026-12-04 11:01:38+0530 [CRIT] NGINX is NOT running
+2026-12-04 11:01:38+0530 [CRIT] Port 80 is NOT listening
+2026-12-04 11:01:38+0530 [CRIT] Port 443 is NOT listening
+2026-12-04 11:01:38+0530 [OK  ] Backend http://127.0.0.1:5000/health returned 200
+2026-12-04 11:01:38+0530 [INFO] summary: critical=3 warnings=0
+exit=1
+$ disk threshold simulation: fill a 20 MB tmpfs
+2026-12-04 11:01:39+0530 [INFO] ---- health check on vm ----
+2026-12-04 11:01:40+0530 [OK  ] CPU 0%
+2026-12-04 11:01:40+0530 [OK  ] Memory 5%
+2026-12-04 11:01:40+0530 [CRIT] Disk /mnt/testdisk 95% (critical 90%)
+2026-12-04 11:01:40+0530 [OK  ] NGINX is running
+2026-12-04 11:01:40+0530 [OK  ] Port 80 is listening
+2026-12-04 11:01:40+0530 [OK  ] Port 443 is listening
+2026-12-04 11:01:40+0530 [OK  ] Backend http://127.0.0.1:5000/health returned 200
+2026-12-04 11:01:40+0530 [INFO] summary: critical=1 warnings=0
+exit=1
+$ bad input
+Usage: ./bash/server-health.sh <log_file>
+exit=2
+ERROR: folder /nope does not exist
+exit=2
+ERROR: CPU_WARN must be a number from 1 to 100, got 'abc'
+exit=2

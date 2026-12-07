@@ -1,0 +1,2 @@
+# m h dom mon dow user command   (copy to /etc/cron.d/company-app-backup)
+30 1 * * * root /usr/local/bin/backup-script.sh >> /var/log/company-backup.log 2>&1

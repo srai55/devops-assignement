@@ -1,0 +1,2 @@
+# Copy to /etc/cron.d/server-health (runs every 5 minutes)
+*/5 * * * * root /usr/local/bin/server-health.sh /var/log/server-health.log >/dev/null 2>&1

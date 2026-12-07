@@ -1,0 +1,10 @@
+PASS dev1  allow create app file
+PASS dev2  allow edit teammate's app file
+PASS ops1  allow edit app file
+PASS ops1  allow edit config
+PASS mon1  allow read log
+PASS mon1  deny  modify log
+PASS mon1  deny  delete log
+PASS mon1  deny  read config
+PASS dev1  deny  read config
+PASS nobody deny  read config

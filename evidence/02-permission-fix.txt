@@ -1,0 +1,22 @@
+== Break: root creates a file elsewhere and MOVES it in (mv keeps the old owner and mode)
+dev1 write: Permission denied
+== Investigate
+uid=30033(dev1) gid=30033(dev1) groups=30033(dev1),30002(developers)
+-rw-r--r-- 1 root root 12 Dec  4 11:01 /opt/company-app/app/settings.py
+# file: /opt/company-app/app/settings.py
+# owner: root
+# group: root
+user::rw-
+group::r--
+other::r--
+
+f: /opt/company-app/app/settings.py
+drwxr-xr-x root root       /
+drwxr-xr-x root root       opt
+drwxr-xr-x root root       company-app
+drwxrws--- root developers app
+-rw-r--r-- root root       settings.py
+--------------e------- /opt/company-app/app/settings.py
+== Fix: correct the group and group-write bit (no chmod 777)
+dev1 write: OK
+-rw-rw----+ 1 root developers 19 Dec  4 11:01 /opt/company-app/app/settings.py

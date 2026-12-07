@@ -1,0 +1,59 @@
+### 1. API 502 (backend stopped)
+$ curl -sk --max-time 5 -o /dev/null -w '%{http_code}' https://app.company.local/api/hello
+502
+$ curl -sk --max-time 5 https://app.company.local/api/hello
+<!doctype html>
+<title>Service temporarily unavailable</title>
+<h1>We will be right back</h1>
+<p>The application is temporarily unavailable. Please try again in a few minutes.</p>
+
+$ curl -sk --max-time 5 -o /dev/null -w '%{http_code}' https://app.company.local/
+200
+$ tail -1 /var/log/nginx/company-app.error.log
+2026/12/04 11:02:09 [error] 1292#1292: *11 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
+
+$ ss -ltn | grep -c ':5000 '
+0
+
+### 5. One backend down, other healthy: shown above (/ = 200, /api/ = 502)
+$ curl -sk --max-time 5 https://app.company.local/api/health
+{"status": "ok"}
+### 2. 403 for a page that exists
+$ curl -sk --max-time 5 -o /dev/null -w '%{http_code}' https://app.company.local/static/page.html
+403
+$ tail -1 /var/log/nginx/company-app.error.log
+2026/12/04 11:02:11 [error] 1651#1651: *17 open() "/var/www/company-app/static/page.html" failed (13: Permission denied), client: 127.0.0.1, server: app.company.local, request: "GET /static/page.html HTTP/1.1", host: "app.company.local"
+
+$ namei -l /var/www/company-app/static/page.html
+f: /var/www/company-app/static/page.html
+drwxr-xr-x root root /
+drwxr-xr-x root root var
+drwxr-xr-x root root www
+drwxr-xr-x root root company-app
+drwxr-xr-x root root static
+-rw------- root root page.html
+
+$ curl -sk --max-time 5 -o /dev/null -w '%{http_code}' https://app.company.local/static/page.html
+200
+### 3. localhost works, domain does not
+# Note: 203.0.113.9 is a made-up "wrong" address. In this test sandbox a network gateway answered it with 403; on a normal network you would usually see a timeout (000).
+$ curl -sk --max-time 5 -o /dev/null -w '%{http_code}' https://localhost/
+200
+$ curl -sk --max-time 5 -o /dev/null -w '%{http_code}' https://app.company.local/
+403
+$ getent hosts app.company.local
+203.0.113.9     app.company.local
+
+$ curl -sk --max-time 5 -o /dev/null -w '%{http_code}' --resolve app.company.local:443:127.0.0.1 https://app.company.local/
+200
+$ curl -sk --max-time 5 -o /dev/null -w '%{http_code}' https://app.company.local/
+200
+### 4. NGINX fails after a config change (and safe rollback)
+$ ./nginx/apply-config.sh /tmp/broken.conf
+2026/12/04 11:02:12 [emerg] 1685#1685: invalid number of arguments in "server_tokens" directive in /etc/nginx/sites-enabled/company-app.conf:10
+nginx: configuration file /etc/nginx/nginx.conf test failed
+Config test failed -> rolling back to /etc/nginx/sites-available/company-app.conf.bak.2026-12-04_110212
+2026/12/04 11:02:12 [notice] 1688#1688: signal process started
+
+$ curl -sk --max-time 5 -o /dev/null -w '%{http_code}' https://app.company.local/
+200
