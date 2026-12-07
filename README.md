@@ -1,74 +1,125 @@
-# DevOps Phase 1 Assignment
+# DevOps Phase 1 assignment
 
-Linux administration, Bash automation, networking troubleshooting, NGINX reverse proxy and security.
+My work for the Phase 1 assignment: Linux administration, a Bash health-check script, network
+troubleshooting, and an NGINX reverse proxy with HTTPS.
 
 ## Environment
-Target: Ubuntu 22.04/24.04 on a local VM or AWS EC2, with systemd and sudo.
-Run on my laptop: Ubuntu 24.04.5 LTS on WSL2 (kernel 6.18.33.2-microsoft-standard-WSL2), 12 CPUs,
-7.6 GiB memory, IP 172.17.25.212 (private WSL address). Results: `evidence/server-results/`.
 
-## Architecture
+- Ubuntu 24.04.5 LTS on WSL2 (kernel 6.18, 12 CPUs, 7.6 GiB RAM, systemd enabled)
+- NGINX 1.24, Python 3 for the two small demo backends
+- Everything is meant to run on a normal Ubuntu VM or EC2 box too. Use a fresh lab machine, because the
+  scripts create users and replace the default NGINX site.
+
+## What the setup looks like
+
 ```
-user --443--> NGINX --/-------> frontend 127.0.0.1:3000
-                     \-/api/--> API      127.0.0.1:5000
-(port 80 redirects to 443)
+client --443--> NGINX --/-------> frontend  127.0.0.1:3000
+                      \-/api/---> API       127.0.0.1:5000
+client --80---> NGINX --301--> https
 ```
 
-## Contents
-| Assignment | Start here |
-|---|---|
-| 1 Linux | `linux/` (user-management, permissions, disk-and-process, backup-and-recovery) |
-| 2 Bash | `bash/` |
-| 3 Networking | `networking/troubleshooting-report.md` |
-| 4 Reverse proxy | `nginx/configurations/`, `nginx/troubleshooting.md` |
-| 5 Security | `nginx/ssl-setup.md` |
-| Demo app | `app/` |
-| Test output / screenshots | `evidence/`, `screenshots/` |
+The two apps only listen on 127.0.0.1, so the only way in from outside is through NGINX.
 
-## Reproduce and test (in this order)
+## How to run it
+
 ```bash
 chmod +x linux/*.sh bash/*.sh nginx/*.sh
 sudo apt update && sudo apt install -y nginx openssl acl curl cron tcpdump dnsutils
-sudo ./linux/setup-users.sh
-sudo ./linux/test-permissions.sh
-sudo ./linux/reproduce-permission-issue.sh
-sudo ./nginx/setup-nginx.sh
-curl -I http://app.company.local/
-curl -k https://app.company.local/api/hello
+sudo ./linux/setup-users.sh                  # users, groups, /opt/company-app, permissions
+sudo ./linux/test-permissions.sh             # 10 allow/deny checks
+sudo ./linux/reproduce-permission-issue.sh   # the "can't write although in the group" problem
+sudo ./nginx/setup-nginx.sh                  # backends, certificate, NGINX config
+curl -I http://app.company.local/            # expect 301
+curl -k https://app.company.local/api/hello  # expect JSON from the API
 sudo ./bash/server-health.sh /tmp/health.log
 ```
-Then follow `bash/README.md` (cron and failure simulation) and `linux/backup-and-recovery.md`.
 
-## Approach and decisions
-- Least privilege with groups, setgid and ACLs, never `chmod 777`.
-- Backends listen on localhost only; NGINX is the single entry point.
-- Scripts use clear exit codes and can run unattended.
-- Config changes are tested before reload and can be rolled back.
+`sudo ./run-on-server.sh` does all of this in one go and saves the output in `evidence/server-results/`.
+It stops NGINX and the API for a few seconds to test failures. It does not enable the firewall or reboot.
 
-## Issues met while building, and fixes
-| Issue | Cause | Fix |
+## Assignment 1: Linux administration (`linux/`)
+
+**Users and folders.** Three groups (developers, devops, monitoring), users dev1, dev2, ops1, mon1, and a
+`companyapp` service account that has no login. Under `/opt/company-app/` there are `app`, `logs`,
+`backups` and `config`.
+
+**Permissions.** Plain owner/group permissions plus setgid on the folders (so new files inherit the
+group) and ACLs where a second group needs access. Details and a table are in `linux/permissions.md`.
+Config is readable only by devops, so `nobody`, developers and monitoring are all denied. Monitoring can
+read logs but not edit or delete them. `test-permissions.sh` proves each of these.
+
+**"Developer is in the group but can't write."** I reproduced it: a file created elsewhere as root and
+moved in with `mv` keeps `root:root 644`, because setgid only affects files *created* in the folder. I
+found it with `id`, `ls -l`, `getfacl` and `namei -l`, then fixed it with `chgrp` and `chmod 660`. No 777.
+
+**Disk and processes.** `linux/disk-and-process.md` has the `du` commands for the top five directories, a
+table of what is safe to clean and what is not, and how I would check if a busy process is legitimate
+(where its binary lives, who started it, its network connections, whether a package owns it).
+
+**Backups.** `backup-script.sh` writes a new timestamped `.tar.gz` every run, so nothing gets overwritten.
+It writes to a `.partial` file, checks the archive, then renames it, and keeps only the newest 7.
+`backup.cron` runs it daily. `restore.sh` verifies the checksum and extracts into a *new* folder, and the
+steps to bring the app back are in `linux/backup-and-recovery.md`.
+
+## Assignment 2: Bash automation (`bash/`)
+
+`server-health.sh <log_file>` checks CPU, memory, disk, whether NGINX is running, ports 80 and 443, and
+whether the backend answers. Every line in the log has a timestamp. Thresholds can be changed with
+environment variables. Exit codes: 0 healthy, 1 a critical check failed, 2 bad or missing arguments.
+It never asks for input, so it works from cron (`server-health.cron`, every 5 minutes, with logrotate).
+
+I tested the failure case by stopping NGINX: the script logged `CRIT`, exited 1, and recovered once NGINX
+was back. For disk I used a small 20 MB tmpfs filled to 95%, so the real disk was never touched.
+See `bash/README.md`.
+
+## Assignment 3: Networking (`networking/troubleshooting-report.md`)
+
+The scenario is "SSH works, the website doesn't". In a lab with two network namespaces I put a DROP rule
+on ports 80/443 and worked through it step by step: IP and routes, DNS, backend, listening ports, local
+request, request from the client, tcpdump, firewall rules. The capture showed SYN packets with no
+SYN-ACK, so the packets were arriving and the host was dropping them. Root cause: the iptables rule.
+Deleting it fixed it, and a second capture showed the full handshake. The report also explains how to
+tell DNS, firewall, routing, app and NGINX problems apart.
+
+## Assignments 4 and 5: NGINX (`nginx/`)
+
+- Frontend at `app.company.local`, `/api/` forwarded to the API. The original client IP is passed in
+  `X-Real-IP` and `X-Forwarded-For`, plus `Host` and `X-Forwarded-Proto`.
+- Separate logs: `/var/log/nginx/company-app.access.log` and `.error.log`.
+- Custom page for 502 and 503 (`nginx/configurations/50x.html`).
+- NGINX, frontend and API are enabled in systemd, so they start after a reboot.
+- HTTPS with a self-signed certificate generated on the server (the key is never committed), HTTP
+  redirects with a 301, `server_tokens off`, body size limit and timeouts, security headers,
+  and `/api/admin` restricted to an IP allowlist (403 for anyone else).
+- Config changes: `nginx -t` first, then `nginx/apply-config.sh`, which backs up the old file, tests,
+  reloads, checks health, and restores the backup automatically if anything fails.
+
+**Troubleshooting cases** (all reproduced, details in `nginx/troubleshooting.md`):
+
+| Problem | Root cause | Fix |
 |---|---|---|
-| DevOps user could not edit a config file in the permission test | `chmod 640` lowered the ACL mask to read only | use 660 on shared config files |
-| HTTPS test returned 403 from a proxy | the test machine had proxy environment variables | unset them (or `curl --noproxy '*'`) |
+| API returns 502 | API process was stopped (`connection refused` in error log) | start it, `Restart=on-failure` |
+| 403 on a page that exists | file was mode 600 owned by root, so the nginx worker could not read it | `chmod 644`, `x` on parent folders |
+| Works on localhost, not by domain | the name pointed at the wrong IP | fix hosts/DNS entry |
+| NGINX fails to restart | missing `;` in the config (`nginx -t` shows the line) | fix, or roll back |
+| One backend down | each location has its own upstream, so only that path fails | restore that backend |
 
-## Run everything on your server
-On a fresh Ubuntu VM or EC2 used only for this lab:
-```bash
-sudo ./run-on-server.sh
-```
-It runs the setup and tests (including the top five disk directories and the process check) and writes the
-results to `evidence/server-results/`. It stops NGINX and the API for a few seconds to test failures.
-It does not enable the firewall, reboot the server or take screenshots.
-Tested on Ubuntu 24.04 in a systemd container.
+## Problems I ran into
 
-## Testing status
-**Run on Ubuntu 24.04.5 (WSL2), see `evidence/server-results/`:** users and 10 permission checks, permission
-issue fix, top disk directories and process list, NGINX with HTTPS redirect and security headers, 502 when the
-API is stopped, services active and enabled, health script (healthy and with NGINX stopped), backup and restore.
+| Problem | Cause | Fix |
+|---|---|---|
+| DevOps user could not edit a config file in my permission test | `chmod 640` lowered the ACL mask to read-only | use 660 on shared files |
+| HTTPS test returned 403 from a proxy, not from NGINX | proxy variables set on my machine | `curl --noproxy '*'` |
 
-**Run earlier in test containers (`evidence/`):** crash restart, `ufw`, outside access to ports, cron jobs.
+## Evidence
 
-**Not verified:** a true reboot, access from another machine, a cloud security group. Screenshots not yet added.
+- `evidence/server-results/`: output of `run-on-server.sh` on Ubuntu 24.04 (WSL2).
+- `evidence/01..09`: earlier runs in test containers (crash restart, `ufw`, cron, networking lab).
+- `screenshots/`: screenshots of the commands listed in each folder's `CHECKLIST.md`.
+
+**Not tested:** a real reboot, access from a second machine, and a cloud security group.
 
 ## Security
-No keys, passwords or backup archives are committed (`.gitignore`). The certificate is generated on the server.
+
+No keys, passwords or backup archives are in the repo (see `.gitignore`). Scripts are committed as
+executable.
