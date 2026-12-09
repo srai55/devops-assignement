@@ -2,9 +2,9 @@ $ df -h; df -i
 Filesystem      Size  Used Avail Use% Mounted on
 none            3.9G     0  3.9G   0% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
 none            3.9G  4.0K  3.9G   1% /mnt/wsl
-drivers         200G  196G  4.5G  98% /usr/lib/wsl/drivers
+drivers         200G  195G  4.6G  98% /usr/lib/wsl/drivers
 /dev/sdd       1007G  1.8G  954G   1% /
-none            3.9G  224K  3.8G   1% /mnt/wslg
+none            3.9G  236K  3.8G   1% /mnt/wslg
 none            3.9G     0  3.9G   0% /usr/lib/wsl/lib
 rootfs          3.8G  2.8M  3.8G   1% /init
 none            3.9G  556K  3.8G   1% /run
@@ -12,7 +12,7 @@ none            3.9G     0  3.9G   0% /run/lock
 none            3.9G     0  3.9G   0% /run/shm
 none            3.9G   80K  3.9G   1% /mnt/wslg/versions.txt
 none            3.9G   80K  3.9G   1% /mnt/wslg/doc
-C:\             200G  196G  4.5G  98% /mnt/c
+C:\             200G  195G  4.6G  98% /mnt/c
 D:\             179G  125G   55G  70% /mnt/d
 tmpfs           779M   20K  779M   1% /run/user/1000
 tmpfs           779M   20K  779M   1% /run/user/0
@@ -20,11 +20,11 @@ Filesystem       Inodes   IUsed    IFree IUse% Mounted on
 none             996177       5   996172    1% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
 none             996177       2   996175    1% /mnt/wsl
 drivers             999 -999001  1000000     - /usr/lib/wsl/drivers
-/dev/sdd       67108864   50656 67058208    1% /
+/dev/sdd       67108864   50661 67058203    1% /
 none             996177      24   996153    1% /mnt/wslg
 none             996177       5   996172    1% /usr/lib/wsl/lib
 rootfs           994737      12   994725    1% /init
-none             996177     582   995595    1% /run
+none             996177     583   995594    1% /run
 none             996177       2   996175    1% /run/lock
 none             996177       1   996176    1% /run/shm
 none             996177      53   996124    1% /mnt/wslg/versions.txt
@@ -55,19 +55,19 @@ exit=0
 
 $ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%cpu | head -8
     PID    PPID USER     COMMAND         %CPU %MEM
-  28051   28050 root     bash             3.1  0.0
-  27184       1 root     systemd          0.0  0.1
+  29551   29550 root     bash             1.1  0.0
+  28408       1 company+ python3          0.0  0.2
    2445       1 root     systemd-udevd    0.0  0.0
    2339       1 root     systemd-journal  0.0  0.2
-   1624       1 company+ python3          0.0  0.2
     183       1 company+ python3          0.0  0.2
       1       0 root     systemd          0.0  0.1
+  27184       1 root     systemd          0.0  0.1
 exit=0
 
 $ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%mem | head -8
     PID    PPID USER     COMMAND         %CPU %MEM
     291       1 root     unattended-upgr  0.0  0.2
-   1624       1 company+ python3          0.0  0.2
+  28408       1 company+ python3          0.0  0.2
     183       1 company+ python3          0.0  0.2
    2339       1 root     systemd-journal  0.0  0.2
       1       0 root     systemd          0.0  0.1

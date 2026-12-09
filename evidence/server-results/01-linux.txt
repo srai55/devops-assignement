@@ -1,26 +1,27 @@
 $ ./linux/setup-users.sh
-Done. Verify with: getfacl /opt/company-app/{app,config,logs,backups}
+Done. Check with: getfacl /opt/company-app/app
 exit=0
 
 $ ./linux/test-permissions.sh
-PASS dev1  allow create app file
-PASS dev2  allow edit teammate's app file
-PASS ops1  allow edit app file
-PASS ops1  allow edit config
-PASS mon1  allow read log
-PASS mon1  deny  modify log
-PASS mon1  deny  delete log
-PASS mon1  deny  read config
-PASS dev1  deny  read config
-PASS nobody deny  read config
+PASS dev1   allow  create app file
+PASS dev2   allow  edit teammate's app file
+PASS ops1   allow  edit app file
+PASS ops1   allow  edit config
+PASS mon1   allow  read log
+PASS mon1   deny   modify log
+PASS mon1   deny   delete log
+PASS mon1   deny   read config
+PASS dev1   deny   read config
+PASS nobody deny   read config
 exit=0
 
 $ ./linux/reproduce-permission-issue.sh
-== Break: root creates a file elsewhere and MOVES it in (mv keeps the old owner and mode)
+== 1. Break it: root makes a file elsewhere and MOVES it in
+   (mv keeps the old owner and mode; setgid only applies to files created in the folder)
 dev1 write: Permission denied
-== Investigate
+== 2. Investigate
 uid=1001(dev1) gid=1004(dev1) groups=1004(dev1),1001(developers)
--rw-r--r-- 1 root root 12 Dec  9 05:33 /opt/company-app/app/settings.py
+-rw-r--r-- 1 root root 12 Dec  9 05:56 /opt/company-app/app/settings.py
 # file: /opt/company-app/app/settings.py
 # owner: root
 # group: root
@@ -34,9 +35,8 @@ drwxr-xr-x root root       opt
 drwxr-xr-x root root       company-app
 drwxrws--- root developers app
 -rw-r--r-- root root       settings.py
---------------e------- /opt/company-app/app/settings.py
-== Fix: correct the group and group-write bit (no chmod 777)
+== 3. Fix: right group + group write (never chmod 777)
 dev1 write: OK
--rw-rw----+ 1 root developers 19 Dec  9 05:33 /opt/company-app/app/settings.py
+-rw-rw----+ 1 root developers 19 Dec  9 05:56 /opt/company-app/app/settings.py
 exit=0
 

@@ -1,42 +1,48 @@
 #!/usr/bin/env bash
-# Assignment 1: teams, users, directories and permissions. Safe to run again.
+# Assignment 1: create the teams, users, folders and permissions. Safe to run again.
 # Usage: sudo ./setup-users.sh
-set -euo pipefail
-[[ $EUID -eq 0 ]] || { echo "Run with sudo" >&2; exit 1; }
+set -e
+[ "$EUID" -eq 0 ] || { echo "Run with sudo"; exit 1; }
 
-BASE=/opt/company-app
+APP=/opt/company-app
+
+# the acl package gives us setfacl
 command -v setfacl >/dev/null || { apt-get update -qq; apt-get install -y -qq acl; }
 
-for g in developers devops monitoring; do
-  getent group "$g" >/dev/null || groupadd "$g"
+# ---- 1. Groups (one per team) ----
+for group in developers devops monitoring; do
+  getent group $group >/dev/null || groupadd $group
 done
 
-add_user() {  # add_user <name> <group>
-  id "$1" &>/dev/null || useradd -m -s /bin/bash "$1"
-  usermod -aG "$2" "$1"
+# ---- 2. Users, each in their team's group ----
+add_user() {   # add_user <name> <group>
+  id $1 &>/dev/null || useradd -m -s /bin/bash $1
+  usermod -aG $2 $1
 }
 add_user dev1 developers
 add_user dev2 developers
 add_user ops1 devops
 add_user mon1 monitoring
 
-# Service account that runs the application (no login)
+# the account the application runs as: it cannot log in
 id companyapp &>/dev/null || useradd -r -s /usr/sbin/nologin companyapp
 
-mkdir -p "$BASE"/{app,logs,backups,config}
-chown root:root "$BASE"; chmod 755 "$BASE"
+# ---- 3. Folders ----
+mkdir -p $APP/app $APP/logs $APP/backups $APP/config
 
-# 2xxx = setgid: new files inherit the folder's group
-chown root:developers "$BASE/app";     chmod 2770 "$BASE/app"
-chown root:devops     "$BASE/config";  chmod 2770 "$BASE/config"
-chown companyapp:devops "$BASE/logs";  chmod 2770 "$BASE/logs"
-chown root:devops     "$BASE/backups"; chmod 2750 "$BASE/backups"
+# The leading 2 in 2770 is "setgid": new files get the folder's group,
+# so everyone in the team can edit each other's files.
+chown root:developers   $APP/app;     chmod 2770 $APP/app
+chown root:devops       $APP/config;  chmod 2770 $APP/config
+chown companyapp:devops $APP/logs;    chmod 2770 $APP/logs
+chown root:devops       $APP/backups; chmod 2750 $APP/backups
 
-# ACLs give a second group access. -d = default ACL, inherited by new files.
-setfacl -m g:devops:rwx,g:companyapp:rx "$BASE/app"
-setfacl -d -m g:developers:rwx,g:devops:rwx,g:companyapp:rx,o::--- "$BASE/app"
-setfacl -d -m g:devops:rwx,o::--- "$BASE/config"
-setfacl -m g:monitoring:rx "$BASE/logs"
-setfacl -d -m g:devops:rwx,g:monitoring:rx,o::--- "$BASE/logs"
+# ---- 4. ACLs: let a second group in (a folder only has one owner group) ----
+# -d means "default": new files inside inherit it
+setfacl    -m g:devops:rwx,g:companyapp:rx $APP/app
+setfacl -d -m g:developers:rwx,g:devops:rwx,g:companyapp:rx,o::--- $APP/app
+setfacl -d -m g:devops:rwx,o::--- $APP/config
+setfacl    -m g:monitoring:rx $APP/logs
+setfacl -d -m g:devops:rwx,g:monitoring:rx,o::--- $APP/logs
 
-echo "Done. Verify with: getfacl $BASE/{app,config,logs,backups}"
+echo "Done. Check with: getfacl $APP/app"

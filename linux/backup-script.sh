@@ -1,42 +1,38 @@
 #!/usr/bin/env bash
-# Backs up the application directory and keeps the newest N archives.
+# Backs up the app folder into a new timestamped archive and keeps only the newest few.
 # Usage: backup-script.sh [SOURCE_DIR] [BACKUP_DIR] [KEEP]
-set -euo pipefail
-umask 077   # backups contain config files: owner only
+umask 077                       # backups contain config files: owner only
 
-SRC=${1:-/opt/company-app}
-DEST=${2:-$SRC/backups}
+SOURCE=${1:-/opt/company-app}
+BACKUPS=${2:-$SOURCE/backups}
 KEEP=${3:-7}
 
-log() { printf '%s %s\n' "$(date '+%F %T')" "$*"; }
-die() { log "ERROR: $*" >&2; exit 1; }
+die() { echo "$(date '+%F %T') ERROR: $1" >&2; exit 1; }
 
-[[ -d $SRC ]] || die "source $SRC does not exist"
-[[ $KEEP =~ ^[1-9][0-9]*$ ]] || die "KEEP must be a positive number"
-mkdir -p "$DEST"
+[ -d "$SOURCE" ] || die "source $SOURCE does not exist"
+mkdir -p "$BACKUPS"
 
-exec 9>"$DEST/.lock"
-flock -n 9 || die "another backup is already running"
+# the time is in the name, so a new backup never overwrites an old one
+FILE=$BACKUPS/company-app_$(date '+%Y-%m-%d_%H%M%S').tar.gz
+[ -e "$FILE" ] && die "$FILE already exists"
 
-STAMP=$(date '+%Y-%m-%d_%H%M%S')
-FILE="$DEST/company-app_$STAMP.tar.gz"
-[[ -e $FILE ]] && die "$FILE already exists, refusing to overwrite"
-TMP="$FILE.partial"
-trap 'rm -f "$TMP"' EXIT
+# 1. write to a .partial file first, so a half-written backup never looks finished
+#    (the backups folder itself is skipped)
+tar --acls --exclude="./$(basename "$BACKUPS")" -czf "$FILE.partial" -C "$SOURCE" .
+code=$?
+# tar exit 1 only means "a file changed while reading" (e.g. a log). Higher is a real error.
+if [ $code -gt 1 ]; then rm -f "$FILE.partial"; die "tar failed (code $code)"; fi
 
-# Exclude the backup folder itself. tar exit code 1 = a file (e.g. a log) changed while being read.
-rc=0
-tar --acls --exclude="./$(basename "$DEST")" -czf "$TMP" -C "$SRC" . || rc=$?
-(( rc <= 1 )) || die "tar failed with code $rc"
-tar -tzf "$TMP" >/dev/null || die "archive is corrupt"
+# 2. check the archive can be read, then give it its final name
+tar -tzf "$FILE.partial" >/dev/null || { rm -f "$FILE.partial"; die "archive is corrupt"; }
+mv "$FILE.partial" "$FILE"
 
-mv -n "$TMP" "$FILE"
-(cd "$DEST" && sha256sum "$(basename "$FILE")" > "$(basename "$FILE").sha256")
-log "backup created: $FILE ($(du -h "$FILE" | cut -f1))"
+# 3. a checksum, so restore can prove the file was not damaged
+(cd "$BACKUPS" && sha256sum "$(basename "$FILE")" > "$(basename "$FILE").sha256")
+echo "$(date '+%F %T') backup created: $FILE ($(du -h "$FILE" | cut -f1))"
 
-# Retention: names sort by date, so remove everything except the newest KEEP
-mapfile -t all < <(find "$DEST" -maxdepth 1 -name 'company-app_*.tar.gz' | sort -r)
-for old in "${all[@]:$KEEP}"; do
-  rm -f -- "$old" "$old.sha256"
-  log "removed old backup: $old"
+# 4. keep the newest $KEEP archives and delete the rest (names sort by date)
+for old in $(ls -1 "$BACKUPS"/company-app_*.tar.gz | sort -r | tail -n +$((KEEP + 1))); do
+  rm -f "$old" "$old.sha256"
+  echo "$(date '+%F %T') removed old backup: $old"
 done

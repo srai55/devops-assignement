@@ -1,24 +1,34 @@
 #!/usr/bin/env bash
-# Reproduces "developer is in the right group but cannot modify a file", then fixes it.
-set -u
-[[ $EUID -eq 0 ]] || { echo "Run with sudo" >&2; exit 1; }
-F=/opt/company-app/app/settings.py
-try() { if runuser -u dev1 -- bash -c "echo change >> $F" 2>/dev/null; then echo "dev1 write: OK"; else echo "dev1 write: Permission denied"; fi; }
+# Problem: "dev1 is in the right group but cannot change the file". Reproduce it, find it, fix it.
+# Usage: sudo ./reproduce-permission-issue.sh
+[ "$EUID" -eq 0 ] || { echo "Run with sudo"; exit 1; }
 
-echo "== Break: root creates a file elsewhere and MOVES it in (mv keeps the old owner and mode)"
-rm -f "$F" /tmp/settings.py
-(umask 022; echo "DEBUG=False" > /tmp/settings.py)
-mv /tmp/settings.py "$F"
-try
-echo "== Investigate"
-id dev1
-ls -l "$F"
-getfacl -p "$F"
-namei -l "$F"
-lsattr "$F" 2>/dev/null || true
-echo "== Fix: correct the group and group-write bit (no chmod 777)"
-chgrp developers "$F"
-chmod 660 "$F"
-setfacl -m g:devops:rw,g:companyapp:r "$F"
-try
-ls -l "$F"
+FILE=/opt/company-app/app/settings.py
+
+try_write() {
+  if runuser -u dev1 -- bash -c "echo change >> $FILE" 2>/dev/null; then
+    echo "dev1 write: OK"
+  else
+    echo "dev1 write: Permission denied"
+  fi
+}
+
+echo "== 1. Break it: root makes a file elsewhere and MOVES it in"
+echo "   (mv keeps the old owner and mode; setgid only applies to files created in the folder)"
+rm -f $FILE /tmp/settings.py
+echo "DEBUG=False" > /tmp/settings.py
+mv /tmp/settings.py $FILE
+try_write
+
+echo "== 2. Investigate"
+id dev1                      # is dev1 really in the group?
+ls -l $FILE                  # who owns the file, which mode?
+getfacl -p $FILE             # any ACL?
+namei -l $FILE               # can dev1 enter every folder on the path?
+
+echo "== 3. Fix: right group + group write (never chmod 777)"
+chgrp developers $FILE
+chmod 660 $FILE
+setfacl -m g:devops:rw,g:companyapp:r $FILE
+try_write
+ls -l $FILE

@@ -8,7 +8,7 @@ sudo ls -lh /opt/company-app/backups
 ```
 - Name contains date and time, so nothing is overwritten. The script also refuses an existing name.
 - Written as `.partial`, checked with `tar -tzf`, then renamed, so a half backup is never treated as good.
-- `flock` stops two backups running together. `umask 077` keeps archives private.
+- `umask 077` keeps archives private (they contain config files).
 - Keeps the newest 7 archives. With one cron run per day that is 7 days. Extra manual runs count too.
 - Backups on the same server do not protect against disk loss. In production copy them off the server.
 

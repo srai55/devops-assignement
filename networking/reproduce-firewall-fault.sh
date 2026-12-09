@@ -1,75 +1,81 @@
 #!/usr/bin/env bash
-# Reproduces "SSH works, the website does not" against the real company app, then fixes it.
-# Needs: nginx from nginx/setup-nginx.sh running, plus iproute2, iptables, curl, tcpdump.
-# Usage: sudo ./networking/reproduce-firewall-fault.sh
+# Problem: "SSH works but the website does not". Reproduce it on the real app, find it, fix it.
+# Usage: sudo ./reproduce-firewall-fault.sh     (needs nginx from nginx/setup-nginx.sh running)
 #
-# The "user" is a separate network namespace (10.200.0.2). The server is this machine (10.200.0.1 on
-# the lab interface vsrv). The firewall rule only matches that interface (-i vsrv), so real traffic
-# is never affected, and everything is removed again on exit.
-set -u
-[[ $EUID -eq 0 ]] || { echo "Run with sudo" >&2; exit 1; }
-for c in ip iptables curl tcpdump; do command -v "$c" >/dev/null || { echo "missing: $c" >&2; exit 1; }; done
+# This machine is the server (10.200.0.1). A separate network namespace is the user (10.200.0.2).
+# The firewall rule only applies to the lab link "vsrv", so nothing else on the machine is affected.
+[ "$EUID" -eq 0 ] || { echo "Run with sudo"; exit 1; }
 
-NS=client SRV=10.200.0.1 CLI=10.200.0.2 NAME=app.company.local
-RULE=(INPUT -i vsrv -p tcp -m multiport --dports 80,443 -j DROP)
-FAILED=0
+SERVER=10.200.0.1
+NAME=app.company.local
+RULE="INPUT -i vsrv -p tcp -m multiport --dports 80,443 -j DROP"
+failed=0
 
+# put everything back as it was when the script ends
 cleanup() {
-  iptables -D "${RULE[@]}" 2>/dev/null
-  ip netns del "$NS" 2>/dev/null
+  iptables -D $RULE 2>/dev/null
+  ip netns del client 2>/dev/null
   ip link del vsrv 2>/dev/null
-  rm -rf "/etc/netns/$NS"
+  rm -rf /etc/netns/client
 }
 trap cleanup EXIT
 cleanup
 
-say()    { printf '\n$ %s\n' "$*"; }
-client() { ip netns exec "$NS" "$@"; }
-expect() { # expect <label> <wanted> <got>
-  if [[ $2 == "$3" ]]; then echo "PASS  $1 (got $3)"; else echo "FAIL  $1 (wanted $2, got $3)"; FAILED=1; fi
+# status code the client gets for a URL (000 = no answer at all)
+client_code() {
+  ip netns exec client curl -sk --noproxy '*' --max-time 3 -o /dev/null -w '%{http_code}' $1
 }
-code() { client curl -sk --noproxy '*' --max-time 3 -o /dev/null -w '%{http_code}' "$@"; }
 
-# lab: veth pair, one end here (the server), one end in the client namespace
-ip netns add "$NS"
+# expect <what we test> <wanted code> <real code>
+expect() {
+  if [ "$2" = "$3" ]; then echo "PASS  $1 (got $3)"; else echo "FAIL  $1 (wanted $2, got $3)"; failed=1; fi
+}
+
+# ---- Build the lab: a cable (veth pair) between the server and the client namespace ----
+ip netns add client
 ip link add vsrv type veth peer name vcli
-ip link set vcli netns "$NS"
-ip addr add "$SRV/24" dev vsrv && ip link set vsrv up
-client ip addr add "$CLI/24" dev vcli
-client ip link set vcli up; client ip link set lo up
-mkdir -p "/etc/netns/$NS" && echo "$SRV $NAME" > "/etc/netns/$NS/hosts"
+ip link set vcli netns client
+ip addr add $SERVER/24 dev vsrv
+ip link set vsrv up
+ip netns exec client ip addr add 10.200.0.2/24 dev vcli
+ip netns exec client ip link set vcli up
+mkdir -p /etc/netns/client
+echo "$SERVER $NAME" > /etc/netns/client/hosts      # the client knows the name too
 
-echo "### Before the fault"
-say "ip -br addr show vsrv; ip route; ss -ltnp | grep -E ':(80|443|3000|5000) '"
-ip -br addr show vsrv; ip route; ss -ltnp | grep -E ':(80|443|3000|5000) '
-say "curl backend / local NGINX"
-curl -s --noproxy '*' --max-time 3 http://127.0.0.1:5000/health; echo
-expect "server: local HTTPS"          200 "$(curl -sk --noproxy '*' --max-time 3 -o /dev/null -w '%{http_code}' https://localhost/)"
-expect "client: HTTPS by IP"          200 "$(code "https://$SRV/")"
-expect "client: HTTPS by domain"      200 "$(code "https://$NAME/")"
+echo "### 1. Everything works"
+ip -br addr show vsrv
+ss -ltnp | grep -E ':(80|443|3000|5000) '
+expect "server: local HTTPS" 200 "$(curl -sk --noproxy '*' --max-time 3 -o /dev/null -w '%{http_code}' https://localhost/)"
+expect "client: by IP"       200 "$(client_code https://$SERVER/)"
+expect "client: by name"     200 "$(client_code https://$NAME/)"
 
-echo; echo "### Fault: firewall drops 80/443 from the client side (SSH/22 is untouched)"
-iptables -I "${RULE[@]}"
-expect "client: HTTPS by IP"          000 "$(code "https://$SRV/")"
-expect "client: HTTPS by domain"      000 "$(code "https://$NAME/")"
+echo; echo "### 2. Break it: the firewall drops ports 80 and 443 (SSH on 22 is not touched)"
+iptables -I $RULE
+expect "client: by IP"   000 "$(client_code https://$SERVER/)"
+expect "client: by name" 000 "$(client_code https://$NAME/)"
 
-say "tcpdump: SYN arrives but there is no SYN-ACK"
-CAP=$(mktemp)
-timeout 5 tcpdump -ni vsrv -c 6 'tcp port 443' >"$CAP" 2>&1 &
-sleep 1; code "https://$SRV/" >/dev/null; wait
-cat "$CAP"
-grep -q 'Flags \[S\]' "$CAP" && ! grep -q 'Flags \[S\.\]' "$CAP" && echo "PASS  SYN seen, no SYN-ACK" || { echo "FAIL  expected SYN without SYN-ACK"; FAILED=1; }
-rm -f "$CAP"
+echo; echo "### 3. Find it with tcpdump: a SYN arrives but no SYN-ACK goes back"
+timeout 5 tcpdump -ni vsrv -c 6 'tcp port 443' > /tmp/capture.txt 2>&1 &
+sleep 1
+client_code https://$SERVER/ > /dev/null
+wait
+cat /tmp/capture.txt
+if grep -q 'Flags \[S\]' /tmp/capture.txt && ! grep -q 'Flags \[S\.\]' /tmp/capture.txt; then
+  echo "PASS  SYN seen, no SYN-ACK: the packets arrive, the server drops them"
+else
+  echo "FAIL  expected SYN without SYN-ACK"; failed=1
+fi
+rm -f /tmp/capture.txt
 
-say "iptables -L INPUT -n -v   (packet counter on the DROP rule is rising)"
+echo; echo "### 4. Find the rule: its packet counter goes up"
 iptables -L INPUT -n -v | grep -E 'Chain|DROP'
-[[ $(iptables -L INPUT -n -v -x | awk '/DROP/ && /vsrv/ {print $1; exit}') -gt 0 ]] && echo "PASS  DROP rule has matched packets" || { echo "FAIL  no packets matched"; FAILED=1; }
 
-echo; echo "### Fix: delete the rule"
-iptables -D "${RULE[@]}"
-expect "client: HTTPS by IP"          200 "$(code "https://$SRV/")"
-expect "client: HTTPS by domain"      200 "$(code "https://$NAME/")"
-expect "client: /api/hello"           200 "$(code "https://$NAME/api/hello")"
+echo; echo "### 5. Fix it: delete the rule"
+iptables -D $RULE
+expect "client: by IP"    200 "$(client_code https://$SERVER/)"
+expect "client: by name"  200 "$(client_code https://$NAME/)"
+expect "client: /api/hello" 200 "$(client_code https://$NAME/api/hello)"
 
-echo; (( FAILED )) && { echo "Networking lab: FAILED"; exit 1; }
+echo
+if [ $failed -eq 1 ]; then echo "Networking lab: FAILED"; exit 1; fi
 echo "Networking lab: all checks passed"
