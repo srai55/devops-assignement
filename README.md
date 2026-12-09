@@ -190,13 +190,59 @@ Files: [company-app.conf](nginx/configurations/company-app.conf), [security-head
 | DevOps user could not edit a config file in my permission test | `chmod 640` lowered the ACL mask to read-only | use 660 on shared files |
 | HTTPS test returned 403 from a proxy, not from NGINX | proxy variables set on my machine | `curl --noproxy '*'` |
 
+## Key results
+
+The main outputs from the last full run on Ubuntu 24.04 (WSL2). The full output of every command is in
+[`evidence/server-results/`](evidence/server-results/).
+
+| Assignment | What was proved | Key output |
+|---|---|---|
+| 1 Linux | Permission rules work | 10 of 10 checks `PASS`, for example `mon1 deny modify log`, `nobody deny read config` |
+| 1 Linux | "In the group but can't write" fixed without 777 | `dev1 write: Permission denied`, then `chgrp developers` + `chmod 660`, then `dev1 write: OK` |
+| 1 Linux | Backup restores correctly | `company-app_<time>.tar.gz: OK`, then `restore matches the live app` |
+| 2 Bash | Healthy server | `summary: critical=0 warnings=0`, exit code 0 |
+| 2 Bash | NGINX stopped on purpose | `[CRIT] NGINX is NOT running`, ports 80 and 443 not listening, `critical=3`, exit code 1 |
+| 3 Networking | Firewall fault found and fixed | client gets `000` (no answer), tcpdump shows `Flags [S]` with no SYN-ACK, DROP rule counter rises, after deleting the rule the client gets `200` |
+| 4 NGINX | Reverse proxy | `/` gives the frontend, `/api/hello` reaches the API with `x_real_ip` and `x_forwarded_proto: https`, API stopped gives `502` with the custom page |
+| 5 NGINX | Security | HTTP gives `301` to HTTPS, headers `Strict-Transport-Security`, `X-Frame-Options`, `Content-Security-Policy`, `/api/admin` gives `403` from a non-allowed IP and `200` from 127.0.0.1 |
+
+## Screenshots
+
+Images of the real command output on the lab server, in the folders the assignment suggests. Each one shows
+the command and the output exactly as it ran. They are rendered from the saved output of each command, not
+captured from a terminal window.
+
+**Linux** ([`screenshots/linux/`](screenshots/linux/))
+- [permission tests](screenshots/linux/01-test-permissions.png)
+- [permission problem and fix](screenshots/linux/02-permission-issue-and-fix.png)
+- [`getfacl` on the four folders](screenshots/linux/03-getfacl.png)
+- [top 5 directories and top CPU/memory processes](screenshots/linux/04-top5-disk-and-processes.png)
+- [backups and restore](screenshots/linux/05-backups-and-restore.png)
+- [health check: healthy, then NGINX stopped](screenshots/linux/06-health-healthy-and-nginx-down.png)
+
+**Networking** ([`screenshots/networking/`](screenshots/networking/))
+- [IP, routes, DNS](screenshots/networking/01-ip-route-and-dns.png)
+- [listening ports and processes](screenshots/networking/02-listening-ports.png)
+- [firewall fault, tcpdump and fix](screenshots/networking/03-firewall-fault-tcpdump-and-fix.png)
+
+**NGINX** ([`screenshots/nginx/`](screenshots/nginx/))
+- [config test and HTTP redirect](screenshots/nginx/01-config-test-and-redirect.png)
+- [HTTPS security headers](screenshots/nginx/02-https-headers.png)
+- [API response](screenshots/nginx/03-api-response.png)
+- [502 error page](screenshots/nginx/04-502-error-page.png)
+- [403 on `/api/admin` from a non-allowed IP](screenshots/nginx/05-403-on-admin-from-other-ip.png)
+- [enabled at boot and running](screenshots/nginx/06-start-at-boot.png)
+
+There is also [`lab-walkthrough.html`](lab-walkthrough.html): open it in a browser for an overview and a
+step-by-step view of all 25 commands.
+
 ## Evidence
 
 - [`evidence/server-results/`](evidence/server-results/): output of `run-on-server.sh` on Ubuntu 24.04 (WSL2).
 - [`evidence/01..09`](evidence/README.md): earlier runs in test containers (crash restart, `ufw`, cron, networking lab).
-- [`screenshots/`](screenshots/): screenshots of the commands listed in each folder's `CHECKLIST.md`.
 
-**Not tested:** a real reboot, access from a second machine, and a cloud security group.
+**Not tested:** a real reboot (so "NGINX starts after reboot" is shown with `systemctl is-enabled`, not an
+actual restart), `ufw` on this lab machine, access from a second machine, and a cloud security group.
 
 ## Security
 

@@ -1,7 +1,6 @@
-Screenshots to take on your VM for the Linux part:
-- output of `sudo ./linux/test-permissions.sh`
-- output of `sudo ./linux/reproduce-permission-issue.sh`
-- `getfacl /opt/company-app/{app,config,logs,backups}`
-- the top-5 directories command and the `ps` CPU / memory output
-- `ls -lh /opt/company-app/backups` and the output of `restore.sh`
-- health script: one healthy run, one with NGINX stopped, and `/var/log/server-health.log` showing cron runs
+Included in this folder (real output from the lab server):
+- 01 permission tests, 02 permission problem and fix, 03 getfacl on all four folders
+- 04 top 5 directories and top CPU / memory processes
+- 05 backups and restore, 06 health check healthy and with NGINX stopped
+
+Not included: a screenshot of cron runs filling `/var/log/server-health.log`, because cron is not running in this WSL lab.
