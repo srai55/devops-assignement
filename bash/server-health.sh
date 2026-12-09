@@ -46,7 +46,8 @@ check_memory() {   # column 7 of "free" = memory still available (cache can be f
 
 check_disk() {
   for path in $DISK_PATHS; do
-    used=$(df -P "$path" 2>/dev/null | awk 'NR==2 {print $5}' | tr -d '%')
+    # df shows disk usage; take the Use% column (5th) and remove the % sign
+  used=$(df -P "$path" 2>/dev/null | awk 'NR==2 {print $5}' | tr -d '%')
     if   [ -z "$used" ];             then log CRIT "Disk $path cannot be read"
     elif [ "$used" -ge "$DISK_CRIT" ]; then log CRIT "Disk $path ${used}% (critical limit ${DISK_CRIT}%)"
     elif [ "$used" -ge "$DISK_WARN" ]; then log WARN "Disk $path ${used}% (limit ${DISK_WARN}%)"
@@ -55,11 +56,13 @@ check_disk() {
 }
 
 check_nginx() {
+  # pgrep -x: is there a process named exactly "nginx"?
   if pgrep -x nginx >/dev/null; then log OK "NGINX is running"
   else log CRIT "NGINX is NOT running"; fi
 }
 
 check_port() {
+  # ss -ltn lists listening TCP ports; grep looks for this one
   if ss -ltn | grep -q ":$1 "; then log OK "Port $1 is listening"
   else log CRIT "Port $1 is NOT listening"; fi
 }

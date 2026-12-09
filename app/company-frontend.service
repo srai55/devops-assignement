@@ -1,12 +1,17 @@
+# systemd unit: runs the frontend (port 3000) as a service
 [Unit]
 Description=Company frontend app
+# start only after the network is up
 After=network.target
 
 [Service]
+# run as the limited account from setup-users.sh, not as root
 User=companyapp
 ExecStart=/usr/bin/python3 /opt/company-app/app/server.py frontend
+# start it again if it crashes, after waiting 3 seconds
 Restart=on-failure
 RestartSec=3
 
 [Install]
+# start at boot
 WantedBy=multi-user.target

@@ -32,10 +32,12 @@ expect() {
 }
 
 # ---- Build the lab: a cable (veth pair) between the server and the client namespace ----
+# a network namespace = a separate little network, used here as the "user's computer"
 ip netns add client
+# a veth pair = a virtual cable with two ends: vsrv (server side) and vcli (client side)
 ip link add vsrv type veth peer name vcli
-ip link set vcli netns client
-ip addr add $SERVER/24 dev vsrv
+ip link set vcli netns client      # move one end into the client namespace
+ip addr add $SERVER/24 dev vsrv   # give the server end its IP address
 ip link set vsrv up
 ip netns exec client ip addr add 10.200.0.2/24 dev vcli
 ip netns exec client ip link set vcli up
@@ -50,6 +52,7 @@ expect "client: by IP"       200 "$(client_code https://$SERVER/)"
 expect "client: by name"     200 "$(client_code https://$NAME/)"
 
 echo; echo "### 2. Break it: the firewall drops ports 80 and 443 (SSH on 22 is not touched)"
+# iptables -I puts the rule at the top: DROP = silently discard packets for ports 80/443
 iptables -I $RULE
 expect "client: by IP"   000 "$(client_code https://$SERVER/)"
 expect "client: by name" 000 "$(client_code https://$NAME/)"
@@ -71,6 +74,7 @@ echo; echo "### 4. Find the rule: its packet counter goes up"
 iptables -L INPUT -n -v | grep -E 'Chain|DROP'
 
 echo; echo "### 5. Fix it: delete the rule"
+# iptables -D deletes the same rule again
 iptables -D $RULE
 expect "client: by IP"    200 "$(client_code https://$SERVER/)"
 expect "client: by name"  200 "$(client_code https://$NAME/)"

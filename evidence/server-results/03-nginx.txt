@@ -26,7 +26,7 @@ exit=0
 $ curl -sI --noproxy '*' http://app.company.local/
 HTTP/1.1 301 Moved Permanently
 Server: nginx
-Date: Wed, 09 Dec 2026 05:56:32 GMT
+Date: Wed, 09 Dec 2026 06:14:48 GMT
 Content-Type: text/html
 Content-Length: 162
 Connection: keep-alive
@@ -37,7 +37,7 @@ exit=0
 $ curl -skf --noproxy '*' -D - https://app.company.local/
 HTTP/1.1 200 OK
 Server: nginx
-Date: Wed, 09 Dec 2026 05:56:32 GMT
+Date: Wed, 09 Dec 2026 06:14:48 GMT
 Content-Type: text/html
 Content-Length: 30
 Connection: keep-alive
@@ -55,20 +55,20 @@ $ curl -skf --noproxy '*' https://app.company.local/api/hello; echo
 exit=0
 
 $ ss -ltnp
-State  Recv-Q Send-Q  Local Address:Port Peer Address:PortProcess                                                                                                                                                                                                                                                                                                                                      
-LISTEN 0      4096       127.0.0.54:53        0.0.0.0:*    users:(("systemd-resolve",pid=2498,fd=17))                                                                                                                                                                                                                                                                                                  
-LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=29838,fd=7),("nginx",pid=29837,fd=7),("nginx",pid=29836,fd=7),("nginx",pid=29835,fd=7),("nginx",pid=29834,fd=7),("nginx",pid=29833,fd=7),("nginx",pid=29832,fd=7),("nginx",pid=29831,fd=7),("nginx",pid=29830,fd=7),("nginx",pid=29829,fd=7),("nginx",pid=29828,fd=7),("nginx",pid=29827,fd=7),("nginx",pid=29354,fd=7))
-LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:(("nginx",pid=29838,fd=8),("nginx",pid=29837,fd=8),("nginx",pid=29836,fd=8),("nginx",pid=29835,fd=8),("nginx",pid=29834,fd=8),("nginx",pid=29833,fd=8),("nginx",pid=29832,fd=8),("nginx",pid=29831,fd=8),("nginx",pid=29830,fd=8),("nginx",pid=29829,fd=8),("nginx",pid=29828,fd=8),("nginx",pid=29827,fd=8),("nginx",pid=29354,fd=8))
-LISTEN 0      4096    127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=2498,fd=15))                                                                                                                                                                                                                                                                                                  
-LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:(("python3",pid=28408,fd=3))                                                                                                                                                                                                                                                                                                          
-LISTEN 0      1000   10.255.255.254:53        0.0.0.0:*                                                                                                                                                                                                                                                                                                                                                
-LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:(("python3",pid=183,fd=3))                                                                                                                                                                                                                                                                                                            
+State  Recv-Q Send-Q  Local Address:Port Peer Address:PortProcess                                                                                                                                                                                                                                                                                                                        
+LISTEN 0      4096    127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=108,fd=15))                                                                                                                                                                                                                                                                                     
+LISTEN 0      1000   10.255.255.254:53        0.0.0.0:*                                                                                                                                                                                                                                                                                                                                  
+LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:(("python3",pid=751,fd=3))                                                                                                                                                                                                                                                                                              
+LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:(("python3",pid=156,fd=3))                                                                                                                                                                                                                                                                                              
+LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=1285,fd=7),("nginx",pid=1284,fd=7),("nginx",pid=1283,fd=7),("nginx",pid=1282,fd=7),("nginx",pid=1281,fd=7),("nginx",pid=1280,fd=7),("nginx",pid=1279,fd=7),("nginx",pid=1278,fd=7),("nginx",pid=1277,fd=7),("nginx",pid=1276,fd=7),("nginx",pid=1275,fd=7),("nginx",pid=1274,fd=7),("nginx",pid=868,fd=7))
+LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:(("nginx",pid=1285,fd=8),("nginx",pid=1284,fd=8),("nginx",pid=1283,fd=8),("nginx",pid=1282,fd=8),("nginx",pid=1281,fd=8),("nginx",pid=1280,fd=8),("nginx",pid=1279,fd=8),("nginx",pid=1278,fd=8),("nginx",pid=1277,fd=8),("nginx",pid=1276,fd=8),("nginx",pid=1275,fd=8),("nginx",pid=1274,fd=8),("nginx",pid=868,fd=8))
+LISTEN 0      4096       127.0.0.54:53        0.0.0.0:*    users:(("systemd-resolve",pid=108,fd=17))                                                                                                                                                                                                                                                                                     
 exit=0
 
 $ systemctl stop company-api; curl -sk --noproxy '*' -o /dev/null -w 'API stopped: HTTP %{http_code}\n' https://app.company.local/api/hello; systemctl start company-api; sleep 2; tail -n 3 /var/log/nginx/company-app.error.log
 API stopped: HTTP 502
-2026/12/07 08:01:20 [error] 1656#1656: *21 client intended to send too large body: 6000000 bytes, client: 127.0.0.1, server: app.company.local, request: "POST /ap/upload HTTP/1.1", host: "localhost"
-2026/12/09 05:33:13 [error] 28356#28356: *38 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
-2026/12/09 05:56:33 [error] 29829#29829: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
+2026/12/09 06:12:49 [error] 1291#1291: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
+2026/12/09 06:14:24 [error] 713#713: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
+2026/12/09 06:14:48 [error] 1279#1279: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
 exit=0
 

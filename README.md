@@ -36,6 +36,37 @@ All five assignments work on the **same server and the same app** (`/opt/company
 [`run-on-server.sh`](run-on-server.sh) runs all of them in this order on one machine and saves the output in
 [`evidence/server-results/`](evidence/server-results/).
 
+## Requirement checklist: where each task is done
+
+| Requirement | Where |
+|---|---|
+| **1. Linux** | |
+| Teams, users and groups | [`linux/setup-users.sh`](linux/setup-users.sh), [`linux/user-management.md`](linux/user-management.md) |
+| `/opt/company-app/` with app, logs, backups, config | [`linux/setup-users.sh`](linux/setup-users.sh) |
+| Who may read or write what (and who is denied) | [`linux/permissions.md`](linux/permissions.md), proved by [`linux/test-permissions.sh`](linux/test-permissions.sh) |
+| "In the group but cannot modify the file", no chmod 777 | [`linux/reproduce-permission-issue.sh`](linux/reproduce-permission-issue.sh) |
+| Disk full: top 5 directories, what is safe to clean | [`linux/disk-and-process.md`](linux/disk-and-process.md) |
+| High CPU or memory process: legitimate or not | [`linux/disk-and-process.md`](linux/disk-and-process.md) |
+| Scheduled backup, newest 7 kept | [`linux/backup-script.sh`](linux/backup-script.sh), [`linux/backup.cron`](linux/backup.cron) |
+| Never overwrite a backup, and how to recover | timestamped names in the script, [`linux/restore.sh`](linux/restore.sh), [`linux/backup-and-recovery.md`](linux/backup-and-recovery.md) |
+| **2. Bash** | |
+| Monitoring script: CPU, memory, disk, NGINX, ports 80/443, backend, timestamps, warnings, exit code | [`bash/server-health.sh`](bash/server-health.sh) |
+| Log file argument, input checks, no prompts | top of [`bash/server-health.sh`](bash/server-health.sh) |
+| Cron job | [`bash/server-health.cron`](bash/server-health.cron), [`bash/server-health.logrotate`](bash/server-health.logrotate) |
+| Simulated failure (NGINX stopped, disk full) | [`bash/README.md`](bash/README.md), [`evidence/server-results/04-monitoring.txt`](evidence/server-results/04-monitoring.txt) |
+| **3. Networking** | |
+| All ten checks and the troubleshooting report | [`networking/troubleshooting-report.md`](networking/troubleshooting-report.md), run by [`networking/reproduce-firewall-fault.sh`](networking/reproduce-firewall-fault.sh) |
+| **4. NGINX reverse proxy** | |
+| `app.company.local`, `/api/` proxy, client IP headers, separate logs, 502/503 page | [`nginx/configurations/company-app.conf`](nginx/configurations/company-app.conf) |
+| Backends not exposed, NGINX starts at boot | `127.0.0.1` in [`app/server.py`](app/server.py); `systemctl enable` in [`nginx/setup-nginx.sh`](nginx/setup-nginx.sh) |
+| The five troubleshooting cases | [`nginx/troubleshooting.md`](nginx/troubleshooting.md) |
+| **5. NGINX security** | |
+| HTTPS, HTTP redirect, no server tokens, timeouts, IP allowlist | [`nginx/configurations/company-app.conf`](nginx/configurations/company-app.conf), [`nginx/ssl-setup.md`](nginx/ssl-setup.md) |
+| Security headers | [`nginx/configurations/security-headers.conf`](nginx/configurations/security-headers.conf) |
+| Validate before applying, safe rollback | `nginx -t` and [`nginx/apply-config.sh`](nginx/apply-config.sh) |
+
+Every script and config file has a short comment on each step, so it is clear what each command does.
+
 ## How to run it (one command, start to finish)
 
 On a fresh Ubuntu 22.04/24.04 lab VM or EC2 box:
@@ -62,6 +93,10 @@ It prints `All steps passed` only if every step gave the expected result. It sto
 few seconds, does not enable the firewall or reboot, and the network lab rule only matches its own lab
 interface and is removed at the end. Use a lab machine, because it creates users and replaces the default
 NGINX site.
+
+**Two modes.** `sudo ./run-on-server.sh` runs everything automatically. `sudo ./run-on-server.sh --step`
+runs the same steps one at a time: before each command it says what the command does, shows the command,
+and waits for Enter, then shows the real output. Use it to follow along or to explain the lab.
 
 Each part can still be run alone, for example `sudo ./linux/setup-users.sh` or
 `sudo ./networking/reproduce-firewall-fault.sh`.

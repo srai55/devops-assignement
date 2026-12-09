@@ -9,10 +9,12 @@ TARGET=$2
 if [ -d "$TARGET" ] && [ -n "$(ls -A "$TARGET")" ]; then echo "$TARGET is not empty"; exit 1; fi
 
 # 1. is the archive still the same as when it was made?
+# sha256sum -c compares the file with the fingerprint saved at backup time
 (cd "$(dirname "$ARCHIVE")" && sha256sum -c "$(basename "$ARCHIVE").sha256") || exit 1
 
 # 2. unpack into the new folder, keeping owners and permissions
 mkdir -p "$TARGET"
+# tar flags: -x extract, -z gzip, -p keep permissions, -f file name, -C target folder
 tar --acls -xzpf "$ARCHIVE" -C "$TARGET" || exit 1
 
 echo "Restored to $TARGET. Check it, then copy what you need into the live folder."

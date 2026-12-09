@@ -1,8 +1,14 @@
 # Copy to /etc/logrotate.d/server-health
+# Stops the health log from growing forever.
 /var/log/server-health.log {
+    # start a new file every week
     weekly
+    # keep 4 old files, delete the older ones
     rotate 4
+    # gzip the old files
     compress
+    # no error if the log does not exist
     missingok
+    # skip rotating an empty log
     notifempty
 }

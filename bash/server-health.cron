@@ -1,2 +1,4 @@
-# Copy to /etc/cron.d/server-health (runs every 5 minutes)
+# Copy to /etc/cron.d/server-health
+# minute hour day month weekday user  command
+# "*/5" = every 5 minutes. Output goes to the log file, so cron does not email it.
 */5 * * * * root /usr/local/bin/server-health.sh /var/log/server-health.log >/dev/null 2>&1
