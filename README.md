@@ -20,6 +20,22 @@ client --80---> NGINX --301--> https
 
 The two apps only listen on 127.0.0.1, so the only way in from outside is through NGINX.
 
+## How the assignments connect
+
+All five assignments work on the **same server and the same app** (`/opt/company-app`, served at
+`app.company.local`). Each one builds on the one before it:
+
+| Step | Assignment | What it provides to the next step |
+|---|---|---|
+| 1 | [Linux administration](linux/) | the users, groups and `/opt/company-app` folders that the app, its logs and its backups live in |
+| 2 | [NGINX reverse proxy + HTTPS](nginx/) | puts NGINX in front of the two backends, which run as the `companyapp` service user from step 1 |
+| 3 | [Bash health check](bash/) | checks the NGINX process, ports 80/443 and the backend from step 2, plus CPU, memory and disk |
+| 4 | [Network troubleshooting](networking/troubleshooting-report.md) | the same server (10.200.0.1) and the same name `app.company.local`; the firewall rule blocks exactly the ports 80/443 that NGINX listens on |
+| 5 | [Backup and restore](linux/backup-and-recovery.md) | backs up everything under `/opt/company-app` from step 1 (app, config, logs) and restores it into a new folder |
+
+[`run-on-server.sh`](run-on-server.sh) runs steps 1 to 3 and 5 on one machine (the firewall lab in step 4 is a separate namespace lab, see [`evidence/07-networking.txt`](evidence/07-networking.txt)), and the output is saved in
+[`evidence/server-results/`](evidence/server-results/).
+
 ## How to run it
 
 ```bash
@@ -37,7 +53,9 @@ sudo ./bash/server-health.sh /tmp/health.log
 `sudo ./run-on-server.sh` does all of this in one go and saves the output in `evidence/server-results/`.
 It stops NGINX and the API for a few seconds to test failures. It does not enable the firewall or reboot.
 
-## Assignment 1: Linux administration (`linux/`)
+## Assignment 1: Linux administration ([`linux/`](linux/))
+
+Files: [permissions](linux/permissions.md), [users](linux/user-management.md), [disk and processes](linux/disk-and-process.md), [backup and recovery](linux/backup-and-recovery.md). Proof: [`evidence/server-results/01-linux.txt`](evidence/server-results/01-linux.txt), [`02-disk-process.txt`](evidence/server-results/02-disk-process.txt), [`05-backup-restore.txt`](evidence/server-results/05-backup-restore.txt), screenshots in [`screenshots/linux/`](screenshots/linux/CHECKLIST.md).
 
 **Users and folders.** Three groups (developers, devops, monitoring), users dev1, dev2, ops1, mon1, and a
 `companyapp` service account that has no login. Under `/opt/company-app/` there are `app`, `logs`,
@@ -61,7 +79,9 @@ It writes to a `.partial` file, checks the archive, then renames it, and keeps o
 `backup.cron` runs it daily. `restore.sh` verifies the checksum and extracts into a *new* folder, and the
 steps to bring the app back are in `linux/backup-and-recovery.md`.
 
-## Assignment 2: Bash automation (`bash/`)
+## Assignment 2: Bash automation ([`bash/`](bash/))
+
+Files: [server-health.sh](bash/server-health.sh), [cron](bash/server-health.cron), [logrotate](bash/server-health.logrotate), [bash/README.md](bash/README.md). Proof: [`evidence/server-results/04-monitoring.txt`](evidence/server-results/04-monitoring.txt), [`evidence/04-monitoring.txt`](evidence/04-monitoring.txt), [`evidence/08-cron.txt`](evidence/08-cron.txt).
 
 `server-health.sh <log_file>` checks CPU, memory, disk, whether NGINX is running, ports 80 and 443, and
 whether the backend answers. Every line in the log has a timestamp. Thresholds can be changed with
@@ -72,7 +92,9 @@ I tested the failure case by stopping NGINX: the script logged `CRIT`, exited 1,
 was back. For disk I used a small 20 MB tmpfs filled to 95%, so the real disk was never touched.
 See `bash/README.md`.
 
-## Assignment 3: Networking (`networking/troubleshooting-report.md`)
+## Assignment 3: Networking ([`networking/troubleshooting-report.md`](networking/troubleshooting-report.md))
+
+Proof: [`evidence/07-networking.txt`](evidence/07-networking.txt), screenshots in [`screenshots/networking/`](screenshots/networking/CHECKLIST.md). It uses the same server and name as assignments 4 and 5, so the firewall block it finds is the one that would take NGINX offline.
 
 The scenario is "SSH works, the website doesn't". In a lab with two network namespaces I put a DROP rule
 on ports 80/443 and worked through it step by step: IP and routes, DNS, backend, listening ports, local
@@ -81,7 +103,9 @@ SYN-ACK, so the packets were arriving and the host was dropping them. Root cause
 Deleting it fixed it, and a second capture showed the full handshake. The report also explains how to
 tell DNS, firewall, routing, app and NGINX problems apart.
 
-## Assignments 4 and 5: NGINX (`nginx/`)
+## Assignments 4 and 5: NGINX ([`nginx/`](nginx/))
+
+Files: [company-app.conf](nginx/configurations/company-app.conf), [security-headers.conf](nginx/configurations/security-headers.conf), [setup-nginx.sh](nginx/setup-nginx.sh), [apply-config.sh](nginx/apply-config.sh), [ssl-setup.md](nginx/ssl-setup.md), [troubleshooting.md](nginx/troubleshooting.md). Proof: [`evidence/server-results/03-nginx.txt`](evidence/server-results/03-nginx.txt), [`evidence/03-nginx-tests.txt`](evidence/03-nginx-tests.txt), [`evidence/06-nginx-troubleshooting.txt`](evidence/06-nginx-troubleshooting.txt), [`evidence/09-systemd-restart-firewall.txt`](evidence/09-systemd-restart-firewall.txt), screenshots in [`screenshots/nginx/`](screenshots/nginx/CHECKLIST.md).
 
 - Frontend at `app.company.local`, `/api/` forwarded to the API. The original client IP is passed in
   `X-Real-IP` and `X-Forwarded-For`, plus `Host` and `X-Forwarded-Proto`.
@@ -113,9 +137,9 @@ tell DNS, firewall, routing, app and NGINX problems apart.
 
 ## Evidence
 
-- `evidence/server-results/`: output of `run-on-server.sh` on Ubuntu 24.04 (WSL2).
-- `evidence/01..09`: earlier runs in test containers (crash restart, `ufw`, cron, networking lab).
-- `screenshots/`: screenshots of the commands listed in each folder's `CHECKLIST.md`.
+- [`evidence/server-results/`](evidence/server-results/): output of `run-on-server.sh` on Ubuntu 24.04 (WSL2).
+- [`evidence/01..09`](evidence/README.md): earlier runs in test containers (crash restart, `ufw`, cron, networking lab).
+- [`screenshots/`](screenshots/): screenshots of the commands listed in each folder's `CHECKLIST.md`.
 
 **Not tested:** a real reboot, access from a second machine, and a cloud security group.
 
