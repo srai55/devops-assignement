@@ -4,7 +4,7 @@
 .view{display:none}.view.on{display:block}h3{margin:26px 0 10px;font-size:17px}.st{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}.sn{flex:none;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:#eef1f8;color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:13px}.sb{min-width:0;flex:1}.why{font-weight:600;margin-bottom:6px}pre.cmd{background:#fff8e6;color:#5a4300;border:1px solid #f0dca0;max-height:none;white-space:pre-wrap;word-break:break-all}details summary{cursor:pointer;color:var(--acc);font-size:14px;margin:4px 0}.badge{font-size:12px;padding:1px 7px;border-radius:10px;margin-left:6px}.badge.ok{background:#dcf5e3;color:#14612b}.badge.bad{background:#fde0e0;color:#8a1c1c}
 .how{margin:0 0 10px;padding:10px 14px 10px 30px;background:#f1f6ff;border-left:3px solid var(--acc);border-radius:6px;color:#2b3550;font-size:14px}.how li{margin:3px 0}.term{border-radius:8px;overflow:hidden;background:#0f1523;margin:0 0 6px}.bar{display:flex;justify-content:space-between;align-items:center;background:#1b2338;color:#9fb0d6;font:12px system-ui;padding:6px 12px}.term pre{margin:0;border-radius:0;max-height:380px}.pr{color:#7ee787;font-weight:700}.tr{color:#f2cc60}
 </style><main>
-<h1>DevOps Phase 1: lab walkthrough</h1><p class="sub">One server, one app. Each step builds on the one before it, and one script runs them all.</p>
+<h1>DevOps Phase 1: lab walkthrough</h1><p class="sub">One server, one app. Each step builds on the one before it, and one script runs them all. <a href="lab-two-machines.html" style="font-weight:600">New: see it as two machines, Client and Server &rarr;</a></p>
 <div class="live"><a href="https://localhost/" target="_blank">Open the live app</a><a class="alt" href="https://localhost/api/hello" target="_blank">Live API response</a><a class="alt" href="http://localhost/" target="_blank">HTTP (redirects to HTTPS)</a></div>
 <p class="note">The certificate is self-signed on purpose, so the browser warns. Choose Advanced, then Continue. The links work while the WSL lab is running.</p>
 <div class="tog"><button id="b1" onclick="show('overview')">Overview</button><button id="b2" onclick="show('steps')">Step by step</button></div>
@@ -29,23 +29,23 @@ PASS mon1   deny   read config
 PASS dev1   deny   read config
 PASS nobody deny   read config
 exit=0</pre><a href="linux/">open files &rarr;</a></div></section><section><div class="n">A1</div><div><h2>Assignment 1 - Linux: backup and restore</h2><p>Every backup is a new timestamped archive, written as <code>.partial</code>, checked, then renamed. Restore goes to a new folder and is compared with the live app.</p><pre>$ backup-script.sh
-2026-12-09 07:40:26 backup created: /opt/company-app/backups/company-app_2026-12-09_074026.tar.gz (4.0K)
-2026-12-09 07:40:26 removed old backup: /opt/company-app/backups/company-app_2026-12-09_063551.tar.gz
+2026-12-09 06:23:41 backup created: /opt/company-app/backups/company-app_2026-12-09_062341.tar.gz (4.0K)
+2026-12-09 06:23:41 removed old backup: /opt/company-app/backups/company-app_2026-12-09_061429.tar.gz
 exit=0
 $ dir=$(mktemp -d); archive=$(ls -1 /opt/company-app/backups/company-app_*.tar.gz | tail -1); ./linux/restore.sh $archive $dir &amp;&amp; diff -r /opt/company-app/app $dir/app &amp;&amp; echo &#x27;restore matches the live app&#x27;; code=$?; rm -rf $dir; exit $code
-company-app_2026-12-09_074026.tar.gz: OK
-Restored to /tmp/tmp.kNj4lL8HkW. Check it, then copy what you need into the live folder.
+company-app_2026-12-09_062341.tar.gz: OK
+Restored to /tmp/tmp.MIooAmqHAM. Check it, then copy what you need into the live folder.
 restore matches the live app
 exit=0</pre><a href="linux/backup-and-recovery.md">open files &rarr;</a></div></section><section><div class="n">A2</div><div><h2>Assignment 2 - Bash health check, cron and logrotate</h2><p><code>server-health.sh</code> checks CPU, memory, disk, NGINX, ports 80/443 and the backend. Healthy exits 0, a critical failure exits 1. Here NGINX is stopped on purpose and the script catches it.</p><pre>$ systemctl stop nginx; server-health.sh /var/log/server-health.log; code=$?; systemctl start nginx; exit $code
-2026-12-09 07:40:25+0000 [INFO] ---- health check on Fiftyfive ----
-2026-12-09 07:40:26+0000 [OK] CPU 0%
-2026-12-09 07:40:26+0000 [OK] Memory 7%
-2026-12-09 07:40:26+0000 [OK] Disk / 1%
-2026-12-09 07:40:26+0000 [CRIT] NGINX is NOT running
-2026-12-09 07:40:26+0000 [CRIT] Port 80 is NOT listening
-2026-12-09 07:40:26+0000 [CRIT] Port 443 is NOT listening
-2026-12-09 07:40:26+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
-2026-12-09 07:40:26+0000 [INFO] summary: critical=3 warnings=0
+2026-12-09 06:23:39+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-09 06:23:40+0000 [OK] CPU 0%
+2026-12-09 06:23:40+0000 [OK] Memory 7%
+2026-12-09 06:23:40+0000 [OK] Disk / 1%
+2026-12-09 06:23:40+0000 [CRIT] NGINX is NOT running
+2026-12-09 06:23:40+0000 [CRIT] Port 80 is NOT listening
+2026-12-09 06:23:40+0000 [CRIT] Port 443 is NOT listening
+2026-12-09 06:23:40+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-09 06:23:40+0000 [INFO] summary: critical=3 warnings=0
 exit=1</pre><a href="bash/">open files &rarr;</a></div></section><section><div class="n">A3</div><div><h2>Assignment 3 - Networking: SSH works, the website doesn't</h2><p>A firewall rule drops ports 80/443 from a lab client only. The client times out and tcpdump shows SYN with no SYN-ACK, so the packets arrive and the host drops them. Deleting the rule fixes it.</p><pre>### ASSIGNMENT 3 (Networking): the firewall fault on this same app
 ### 1. Everything works
 PASS  server: local HTTPS (got 200)
@@ -64,7 +64,7 @@ PASS  client: /api/hello (got 200)
 Networking lab: all checks passed</pre><a href="networking/">open files &rarr;</a></div></section><section><div class="n">A4+5</div><div><h2>Assignments 4 and 5 - NGINX reverse proxy and HTTPS security</h2><p>NGINX is the only way in. It redirects HTTP to HTTPS, serves the frontend on <code>/</code>, and forwards <code>/api/</code> to the API with the real client IP in headers. Both backends only listen on 127.0.0.1.</p><pre>$ curl -sI --noproxy &#x27;*&#x27; http://app.company.local/
 HTTP/1.1 301 Moved Permanently
 Server: nginx
-Date: Wed, 09 Dec 2026 07:40:21 GMT
+Date: Wed, 09 Dec 2026 06:23:34 GMT
 Content-Type: text/html
 Content-Length: 162
 Connection: keep-alive
@@ -74,18 +74,18 @@ $ curl -skf --noproxy &#x27;*&#x27; https://app.company.local/api/hello; echo
 {&quot;service&quot;: &quot;api&quot;, &quot;path&quot;: &quot;/api/hello&quot;, &quot;host&quot;: &quot;app.company.local&quot;, &quot;x_real_ip&quot;: &quot;127.0.0.1&quot;, &quot;x_forwarded_for&quot;: &quot;127.0.0.1&quot;, &quot;x_forwarded_proto&quot;: &quot;https&quot;}
 exit=0</pre><a href="nginx/">open files &rarr;</a></div></section></div>
 <div id="steps" class="view"><div class="box"><strong>Step by step: every command, what it does, and its real output</strong><p style="margin:6px 0 0">Run it yourself the same way: <code>sudo ./run-on-server.sh --step</code> pauses before each command and waits for Enter. Without <code>--step</code> it runs everything automatically.</p></div><h3>0. Environment</h3><div class="st"><div class="sn">1</div><div class="sb"><div class="why">First, note down which machine this runs on</div><ul class="how"><li>Which Linux version, how many CPUs, how much memory and disk, and the IP addresses</li><li>So anyone reading the results knows what they were produced on</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ date; grep PRETTY_NAME /etc/os-release; uname -r; systemd-detect-virt; nproc; free -h; df -h /; ip -br addr</span>
-Wed Dec  9 07:40:15 UTC 2026
+Wed Dec  9 06:23:27 UTC 2026
 PRETTY_NAME=&quot;Ubuntu 24.04.5 LTS&quot;
 6.18.33.2-microsoft-standard-WSL2
 wsl
 12
                total        used        free      shared  buff/cache   available
-Mem:           7.6Gi       591Mi       6.8Gi       3.5Mi       393Mi       7.0Gi
+Mem:           7.6Gi       585Mi       6.2Gi       3.5Mi       1.0Gi       7.0Gi
 Swap:          2.0Gi          0B       2.0Gi
 Filesystem      Size  Used Avail Use% Mounted on
-/dev/sde       1007G  1.9G  954G   1% /
+/dev/sde       1007G  1.8G  954G   1% /
 lo               UNKNOWN        127.0.0.1/8 10.255.255.254/32 ::1/128 
-eth0             UP             172.17.25.212/20 fe80::215:5dff:fe97:e8cc/64 
+eth0             UP             172.17.25.212/20 fe80::215:5dff:fe97:e978/64 
 </pre></div></div></div><h3>ASSIGNMENT 1 (Linux): users, groups, folders and permissions</h3><div class="st"><div class="sn">2</div><div class="sb"><div class="why">Create the teams, the users and the folders, and decide who may touch what</div><ul class="how"><li>Three groups: developers, devops, monitoring. Four users, each placed in their team&#x27;s group</li><li>Four folders under /opt/company-app: app, logs, backups, config</li><li>chown picks the owner and group of a folder; chmod 2770 says the owner and the group can do everything and others nothing</li><li>The 2 in 2770 (setgid) means a new file automatically gets the folder&#x27;s group, so teammates can edit each other&#x27;s files</li><li>setfacl is for when a second group needs access too, for example devops also managing the app folder</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ./linux/setup-users.sh</span>
 Done. Check with: getfacl /opt/company-app/app
 </pre></div></div></div><div class="st"><div class="sn">3</div><div class="sb"><div class="why">Prove the rules actually work, instead of just trusting them</div><ul class="how"><li>It logs in as each user in turn and tries something: a developer edits the app, monitoring reads a log</li><li>PASS means the result was what we wanted. Monitoring must be able to read logs but not change or delete them</li><li>Everybody outside devops must be refused the config file, including a developer and the nobody user</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ./linux/test-permissions.sh</span>
@@ -105,7 +105,7 @@ PASS nobody deny   read config
 dev1 write: Permission denied
 == 2. Investigate
 uid=1001(dev1) gid=1004(dev1) groups=1004(dev1),1001(developers)
--rw-r--r-- 1 root root 12 Dec  9 07:40 /opt/company-app/app/settings.py
+-rw-r--r-- 1 root root 12 Dec  9 06:23 /opt/company-app/app/settings.py
 # file: /opt/company-app/app/settings.py
 # owner: root
 # group: root
@@ -121,33 +121,33 @@ drwxrws--- root developers app
 -rw-r--r-- root root       settings.py
 == 3. Fix: right group + group write (never chmod 777)
 dev1 write: OK
--rw-rw----+ 1 root developers 19 Dec  9 07:40 /opt/company-app/app/settings.py
+-rw-rw----+ 1 root developers 19 Dec  9 06:23 /opt/company-app/app/settings.py
 </pre></div></div></div><h3>ASSIGNMENT 1 (Linux): disk space and processes</h3><div class="st"><div class="sn">5</div><div class="sb"><div class="why">How full is the disk, and are we running out of file slots?</div><ul class="how"><li>df -h shows space used and free. df -i shows inodes, the number of files a disk can hold</li><li>A disk can be full even with free space if the inodes run out</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ df -h; df -i</span>
 Filesystem      Size  Used Avail Use% Mounted on
 none            3.9G     0  3.9G   0% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
 none            3.9G  4.0K  3.9G   1% /mnt/wsl
-drivers         200G  196G  4.4G  98% /usr/lib/wsl/drivers
-/dev/sde       1007G  1.9G  954G   1% /
+drivers         200G  195G  4.6G  98% /usr/lib/wsl/drivers
+/dev/sde       1007G  1.8G  954G   1% /
 none            3.9G   36K  3.9G   1% /mnt/wslg
 none            3.9G     0  3.9G   0% /usr/lib/wsl/lib
 rootfs          3.8G  2.8M  3.8G   1% /init
-none            3.9G  524K  3.8G   1% /run
+none            3.9G  528K  3.8G   1% /run
 none            3.9G     0  3.9G   0% /run/lock
 none            3.9G     0  3.9G   0% /run/shm
 none            3.9G   80K  3.9G   1% /mnt/wslg/versions.txt
 none            3.9G   80K  3.9G   1% /mnt/wslg/doc
-C:\             200G  196G  4.4G  98% /mnt/c
-D:\             179G  125G   55G  70% /mnt/d
+C:\             200G  195G  4.6G  98% /mnt/c
+D:\             179G  124G   55G  70% /mnt/d
 tmpfs           779M   20K  779M   1% /run/user/0
 Filesystem       Inodes   IUsed    IFree IUse% Mounted on
 none             996178       5   996173    1% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
 none             996178       2   996176    1% /mnt/wsl
 drivers             999 -999001  1000000     - /usr/lib/wsl/drivers
-/dev/sde       67108864   50729 67058135    1% /
+/dev/sde       67108864   50633 67058231    1% /
 none             996178      23   996155    1% /mnt/wslg
 none             996178       5   996173    1% /usr/lib/wsl/lib
 rootfs           994738      12   994726    1% /init
-none             996178     561   995617    1% /run
+none             996178     563   995615    1% /run
 none             996178       2   996176    1% /run/lock
 none             996178       1   996177    1% /run/shm
 none             996178      53   996125    1% /mnt/wslg/versions.txt
@@ -156,37 +156,37 @@ C:\                 999 -999001  1000000     - /mnt/c
 D:\                 999 -999001  1000000     - /mnt/d
 tmpfs            199235      44   199191    1% /run/user/0
 </pre></div></div></div><div class="st"><div class="sn">6</div><div class="sb"><div class="why">Find the biggest folders on the disk</div><ul class="how"><li>du measures folder sizes, sort puts the biggest first, head keeps the top few</li><li>The biggest folder is the first suspect when the disk fills up</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ du -xh --max-depth=1 / 2&gt;/dev/null | sort -rh | head -6</span>
-1.9G	/
+1.8G	/
 1.2G	/usr
-745M	/var
+644M	/var
 6.9M	/home
 4.4M	/etc
 960K	/root
 </pre></div></div></div><div class="st"><div class="sn">7</div><div class="sb"><div class="why">Look inside /var, where logs and caches usually grow</div><ul class="how"><li>Old rotated logs (.gz) and package caches are usually safe to clean. Databases, config files and anything unknown are not</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ du -xh --max-depth=1 /var 2&gt;/dev/null | sort -rh | head -6</span>
-745M	/var
-362M	/var/log
-245M	/var/lib
-138M	/var/cache
+644M	/var
+269M	/var/log
+243M	/var/lib
+132M	/var/cache
 788K	/var/backups
-28K	/var/www
+36K	/var/tmp
 </pre></div></div></div><div class="st"><div class="sn">8</div><div class="sb"><div class="why">Which processes use the most CPU?</div><ul class="how"><li>Check who owns the process, which process started it, and where its program file lives before deciding it is a problem</li><li>Warning signs: it runs from /tmp, it has a random name, or it makes odd outside connections</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%cpu | head -8</span>
     PID    PPID USER     COMMAND         %CPU %MEM
-   3511    2094 root     bash             2.5  0.0
-      1       0 root     systemd          0.9  0.1
-   3176       1 company+ python3          0.3  0.2
-    103       1 root     systemd-udevd    0.2  0.0
-    189       1 company+ python3          0.1  0.2
-     49       1 root     systemd-journal  0.1  0.1
-    413       1 root     systemd          0.1  0.1
+      1       0 root     systemd         15.1  0.1
+   1071     364 root     bash             2.3  0.0
+     52       1 root     systemd-journal  1.9  0.1
+    195       1 company+ python3          1.9  0.2
+    257       1 root     unattended-upgr  1.8  0.2
+    105       1 root     systemd-udevd    1.7  0.0
+    221       1 syslog   rsyslogd         1.2  0.0
 </pre></div></div></div><div class="st"><div class="sn">9</div><div class="sb"><div class="why">Which processes use the most memory?</div><ul class="how"><li>Same idea sorted by memory. A process that keeps growing and never shrinks may be leaking memory</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%mem | head -8</span>
     PID    PPID USER     COMMAND         %CPU %MEM
-    246       1 root     unattended-upgr  0.0  0.2
-   3176       1 company+ python3          0.3  0.2
-    189       1 company+ python3          0.1  0.2
-      1       0 root     systemd          0.9  0.1
-    117       1 systemd+ systemd-resolve  0.0  0.1
-     49       1 root     systemd-journal  0.1  0.1
-    413       1 root     systemd          0.1  0.1
+    257       1 root     unattended-upgr  1.8  0.2
+    811       1 company+ python3          0.5  0.2
+    195       1 company+ python3          1.8  0.2
+      1       0 root     systemd         15.1  0.1
+    212       1 root     wsl-pro-service  1.1  0.1
+    120       1 systemd+ systemd-resolve  1.1  0.1
+     52       1 root     systemd-journal  1.9  0.1
 </pre></div></div></div><h3>ASSIGNMENTS 4 + 5 (NGINX): reverse proxy and HTTPS security. Done before the health check because the health check watches NGINX</h3><div class="st"><div class="sn">10</div><div class="sb"><div class="why">[A4+A5] Put NGINX in front of the app and turn on HTTPS</div><ul class="how"><li>The app has two parts: a frontend and an API. Both are set to listen only on this machine, so nobody can reach them directly</li><li>A self-signed certificate is created with openssl, enough for a lab (a real site would use a trusted one)</li><li>The NGINX site file is installed, switched on, and the default welcome site is removed</li><li>systemctl enable --now starts the services now and again after every reboot</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ./nginx/setup-nginx.sh</span>
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
@@ -207,7 +207,7 @@ enabled
 </pre></div></div></div><div class="st"><div class="sn">14</div><div class="sb"><div class="why">[A5] Visit the plain HTTP address and see where it sends us</div><ul class="how"><li>301 means moved permanently. The Location line shows the https address</li><li>So anyone using HTTP is pushed to the secure version automatically</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ curl -sI --noproxy &#x27;*&#x27; http://app.company.local/</span>
 HTTP/1.1 301 Moved Permanently
 Server: nginx
-Date: Wed, 09 Dec 2026 07:40:21 GMT
+Date: Wed, 09 Dec 2026 06:23:34 GMT
 Content-Type: text/html
 Content-Length: 162
 Connection: keep-alive
@@ -215,7 +215,7 @@ Location: https://app.company.local/
 </pre></div></div></div><div class="st"><div class="sn">15</div><div class="sb"><div class="why">[A5] Visit the HTTPS address and look at the response headers</div><ul class="how"><li>The security headers are there: Strict-Transport-Security, X-Frame-Options, Content-Security-Policy</li><li>The Server line shows just nginx, with no version number (server_tokens off), so attackers learn less</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ curl -skf --noproxy &#x27;*&#x27; -D - https://app.company.local/</span>
 HTTP/1.1 200 OK
 Server: nginx
-Date: Wed, 09 Dec 2026 07:40:21 GMT
+Date: Wed, 09 Dec 2026 06:23:35 GMT
 Content-Type: text/html
 Content-Length: 30
 Connection: keep-alive
@@ -229,57 +229,57 @@ Content-Security-Policy: default-src &#x27;self&#x27;
 </pre></div></div></div><div class="st"><div class="sn">16</div><div class="sb"><div class="why">[A4] Call the API through NGINX</div><ul class="how"><li>Anything under /api/ goes to the API, everything else goes to the frontend</li><li>The API repeats back the headers it received. x_real_ip and x_forwarded_proto prove NGINX passes on the real visitor&#x27;s details</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ curl -skf --noproxy &#x27;*&#x27; https://app.company.local/api/hello; echo</span>
 {&quot;service&quot;: &quot;api&quot;, &quot;path&quot;: &quot;/api/hello&quot;, &quot;host&quot;: &quot;app.company.local&quot;, &quot;x_real_ip&quot;: &quot;127.0.0.1&quot;, &quot;x_forwarded_for&quot;: &quot;127.0.0.1&quot;, &quot;x_forwarded_proto&quot;: &quot;https&quot;}
 </pre></div></div></div><div class="st"><div class="sn">17</div><div class="sb"><div class="why">[A4] Which ports are open, and who is listening on them?</div><ul class="how"><li>Ports 80 and 443 are open to everyone, held by NGINX</li><li>Ports 3000 and 5000 show 127.0.0.1, which means only this machine can reach them. That is how the backends stay hidden from the internet</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ss -ltnp</span>
-State  Recv-Q Send-Q  Local Address:Port Peer Address:PortProcess                                                                                                                                                                                                                                                                                                                         
-LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:((&quot;nginx&quot;,pid=3799,fd=7),(&quot;nginx&quot;,pid=3798,fd=7),(&quot;nginx&quot;,pid=3797,fd=7),(&quot;nginx&quot;,pid=3796,fd=7),(&quot;nginx&quot;,pid=3795,fd=7),(&quot;nginx&quot;,pid=3794,fd=7),(&quot;nginx&quot;,pid=3793,fd=7),(&quot;nginx&quot;,pid=3792,fd=7),(&quot;nginx&quot;,pid=3791,fd=7),(&quot;nginx&quot;,pid=3790,fd=7),(&quot;nginx&quot;,pid=3789,fd=7),(&quot;nginx&quot;,pid=3788,fd=7),(&quot;nginx&quot;,pid=3310,fd=7))
-LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:((&quot;nginx&quot;,pid=3799,fd=8),(&quot;nginx&quot;,pid=3798,fd=8),(&quot;nginx&quot;,pid=3797,fd=8),(&quot;nginx&quot;,pid=3796,fd=8),(&quot;nginx&quot;,pid=3795,fd=8),(&quot;nginx&quot;,pid=3794,fd=8),(&quot;nginx&quot;,pid=3793,fd=8),(&quot;nginx&quot;,pid=3792,fd=8),(&quot;nginx&quot;,pid=3791,fd=8),(&quot;nginx&quot;,pid=3790,fd=8),(&quot;nginx&quot;,pid=3789,fd=8),(&quot;nginx&quot;,pid=3788,fd=8),(&quot;nginx&quot;,pid=3310,fd=8))
-LISTEN 0      1000   10.255.255.254:53        0.0.0.0:*                                                                                                                                                                                                                                                                                                                                   
-LISTEN 0      4096       127.0.0.54:53        0.0.0.0:*    users:((&quot;systemd-resolve&quot;,pid=117,fd=17))                                                                                                                                                                                                                                                                                      
-LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:((&quot;python3&quot;,pid=189,fd=3))                                                                                                                                                                                                                                                                                               
-LISTEN 0      4096    127.0.0.53%lo:53        0.0.0.0:*    users:((&quot;systemd-resolve&quot;,pid=117,fd=15))                                                                                                                                                                                                                                                                                      
-LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:((&quot;python3&quot;,pid=3176,fd=3))                                                                                                                                                                                                                                                                                              
+State  Recv-Q Send-Q  Local Address:Port Peer Address:PortProcess                                                                                                                                                                                                                                                                                                                        
+LISTEN 0      4096    127.0.0.53%lo:53        0.0.0.0:*    users:((&quot;systemd-resolve&quot;,pid=120,fd=15))                                                                                                                                                                                                                                                                                     
+LISTEN 0      1000   10.255.255.254:53        0.0.0.0:*                                                                                                                                                                                                                                                                                                                                  
+LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:((&quot;python3&quot;,pid=811,fd=3))                                                                                                                                                                                                                                                                                              
+LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:((&quot;python3&quot;,pid=195,fd=3))                                                                                                                                                                                                                                                                                              
+LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:((&quot;nginx&quot;,pid=1363,fd=7),(&quot;nginx&quot;,pid=1362,fd=7),(&quot;nginx&quot;,pid=1361,fd=7),(&quot;nginx&quot;,pid=1360,fd=7),(&quot;nginx&quot;,pid=1359,fd=7),(&quot;nginx&quot;,pid=1358,fd=7),(&quot;nginx&quot;,pid=1357,fd=7),(&quot;nginx&quot;,pid=1356,fd=7),(&quot;nginx&quot;,pid=1355,fd=7),(&quot;nginx&quot;,pid=1354,fd=7),(&quot;nginx&quot;,pid=1353,fd=7),(&quot;nginx&quot;,pid=1352,fd=7),(&quot;nginx&quot;,pid=929,fd=7))
+LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:((&quot;nginx&quot;,pid=1363,fd=8),(&quot;nginx&quot;,pid=1362,fd=8),(&quot;nginx&quot;,pid=1361,fd=8),(&quot;nginx&quot;,pid=1360,fd=8),(&quot;nginx&quot;,pid=1359,fd=8),(&quot;nginx&quot;,pid=1358,fd=8),(&quot;nginx&quot;,pid=1357,fd=8),(&quot;nginx&quot;,pid=1356,fd=8),(&quot;nginx&quot;,pid=1355,fd=8),(&quot;nginx&quot;,pid=1354,fd=8),(&quot;nginx&quot;,pid=1353,fd=8),(&quot;nginx&quot;,pid=1352,fd=8),(&quot;nginx&quot;,pid=929,fd=8))
+LISTEN 0      4096       127.0.0.54:53        0.0.0.0:*    users:((&quot;systemd-resolve&quot;,pid=120,fd=17))                                                                                                                                                                                                                                                                                     
 </pre></div></div></div><div class="st"><div class="sn">18</div><div class="sb"><div class="why">[A4] Break the API on purpose and see what visitors get</div><ul class="how"><li>With the API stopped, NGINX has nothing to talk to and answers 502 (bad gateway) with our friendly error page</li><li>The error log gives the real reason: connection refused. That tells you the backend is down, not NGINX</li><li>The API is started again right after</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ systemctl stop company-api; curl -sk --noproxy &#x27;*&#x27; -o /dev/null -w &#x27;API stopped: HTTP %{http_code}\n&#x27; https://app.company.local/api/hello; systemctl start company-api; sleep 2; tail -n 3 /var/log/nginx/company-app.error.log</span>
 API stopped: HTTP 502
-2026/12/09 07:39:32 [error] 2419#2419: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
-2026/12/09 07:39:57 [error] 3096#3096: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
-2026/12/09 07:40:21 [error] 3790#3790: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
+2026/12/09 06:21:54 [error] 1339#1339: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
+2026/12/09 06:23:09 [error] 765#765: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
+2026/12/09 06:23:36 [error] 1355#1355: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
 </pre></div></div></div><h3>ASSIGNMENT 2 (Bash): health check script, cron and a failure test</h3><div class="st"><div class="sn">19</div><div class="sb"><div class="why">Put the scripts where cron can find them</div><ul class="how"><li>install copies a file and sets who may do what with it in one command. 755 means everyone can run it, only the owner can change it</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ install -m 755 bash/server-health.sh linux/backup-script.sh /usr/local/bin/</span>
 
 </pre></div></div></div><div class="st"><div class="sn">20</div><div class="sb"><div class="why">Schedule the health check and the backup, and stop the log growing forever</div><ul class="how"><li>A cron line reads: minute hour day month weekday user command</li><li>The health check runs every 5 minutes. The backup runs daily at 01:30</li><li>logrotate starts a new health log every week and keeps four old ones</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ install -m 644 bash/server-health.cron /etc/cron.d/server-health &amp;&amp; install -m 644 linux/backup.cron /etc/cron.d/company-app-backup &amp;&amp; install -m 644 bash/server-health.logrotate /etc/logrotate.d/server-health</span>
 
 </pre></div></div></div><div class="st"><div class="sn">21</div><div class="sb"><div class="why">Run the health check on a healthy server</div><ul class="how"><li>It does 7 checks: CPU, memory, disk, is NGINX running, is port 80 open, is port 443 open, does the backend answer</li><li>Each check writes one line with the time, either OK, WARN or CRIT, to the screen and to the log file</li><li>No CRIT anywhere means exit code 0</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ server-health.sh /var/log/server-health.log</span>
-2026-12-09 07:40:24+0000 [INFO] ---- health check on Fiftyfive ----
-2026-12-09 07:40:25+0000 [OK] CPU 0%
-2026-12-09 07:40:25+0000 [OK] Memory 7%
-2026-12-09 07:40:25+0000 [OK] Disk / 1%
-2026-12-09 07:40:25+0000 [OK] NGINX is running
-2026-12-09 07:40:25+0000 [OK] Port 80 is listening
-2026-12-09 07:40:25+0000 [OK] Port 443 is listening
-2026-12-09 07:40:25+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
-2026-12-09 07:40:25+0000 [INFO] summary: critical=0 warnings=0
+2026-12-09 06:23:38+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-09 06:23:39+0000 [OK] CPU 0%
+2026-12-09 06:23:39+0000 [OK] Memory 8%
+2026-12-09 06:23:39+0000 [OK] Disk / 1%
+2026-12-09 06:23:39+0000 [OK] NGINX is running
+2026-12-09 06:23:39+0000 [OK] Port 80 is listening
+2026-12-09 06:23:39+0000 [OK] Port 443 is listening
+2026-12-09 06:23:39+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-09 06:23:39+0000 [INFO] summary: critical=0 warnings=0
 </pre></div></div></div><div class="st"><div class="sn">22</div><div class="sb"><div class="why">Break NGINX on purpose and see if the script notices</div><ul class="how"><li>With NGINX stopped, three checks fail: NGINX is not running, port 80 and port 443 are not listening</li><li>The script ends with exit code 1. That is the signal that cron or a monitoring tool would alert on</li><li>NGINX is started again right after</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 1</span></div><pre><span class="pr">$ systemctl stop nginx; server-health.sh /var/log/server-health.log; code=$?; systemctl start nginx; exit $code</span>
-2026-12-09 07:40:25+0000 [INFO] ---- health check on Fiftyfive ----
-2026-12-09 07:40:26+0000 [OK] CPU 0%
-2026-12-09 07:40:26+0000 [OK] Memory 7%
-2026-12-09 07:40:26+0000 [OK] Disk / 1%
-2026-12-09 07:40:26+0000 [CRIT] NGINX is NOT running
-2026-12-09 07:40:26+0000 [CRIT] Port 80 is NOT listening
-2026-12-09 07:40:26+0000 [CRIT] Port 443 is NOT listening
-2026-12-09 07:40:26+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
-2026-12-09 07:40:26+0000 [INFO] summary: critical=3 warnings=0
+2026-12-09 06:23:39+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-09 06:23:40+0000 [OK] CPU 0%
+2026-12-09 06:23:40+0000 [OK] Memory 7%
+2026-12-09 06:23:40+0000 [OK] Disk / 1%
+2026-12-09 06:23:40+0000 [CRIT] NGINX is NOT running
+2026-12-09 06:23:40+0000 [CRIT] Port 80 is NOT listening
+2026-12-09 06:23:40+0000 [CRIT] Port 443 is NOT listening
+2026-12-09 06:23:40+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-09 06:23:40+0000 [INFO] summary: critical=3 warnings=0
 </pre></div></div></div><h3>ASSIGNMENT 1 (Linux): scheduled backup and restore</h3><div class="st"><div class="sn">23</div><div class="sb"><div class="why">Make a backup of the app folder</div><ul class="how"><li>The time is part of the file name, so a new backup never overwrites an older one</li><li>It is written to a .partial file first and renamed only after it is checked, so a half-made backup never looks finished</li><li>A checksum is saved next to it, and only the newest 7 backups are kept</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ backup-script.sh</span>
-2026-12-09 07:40:26 backup created: /opt/company-app/backups/company-app_2026-12-09_074026.tar.gz (4.0K)
-2026-12-09 07:40:26 removed old backup: /opt/company-app/backups/company-app_2026-12-09_063551.tar.gz
+2026-12-09 06:23:41 backup created: /opt/company-app/backups/company-app_2026-12-09_062341.tar.gz (4.0K)
+2026-12-09 06:23:41 removed old backup: /opt/company-app/backups/company-app_2026-12-09_061429.tar.gz
 </pre></div></div></div><div class="st"><div class="sn">24</div><div class="sb"><div class="why">Prove the backup can really be restored</div><ul class="how"><li>The checksum is compared first, to make sure the backup file is not damaged</li><li>It is unpacked into a brand new empty folder, never over the live app</li><li>diff compares the restored copy with the live app. No differences means the restore works</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ dir=$(mktemp -d); archive=$(ls -1 /opt/company-app/backups/company-app_*.tar.gz | tail -1); ./linux/restore.sh $archive $dir &amp;&amp; diff -r /opt/company-app/app $dir/app &amp;&amp; echo &#x27;restore matches the live app&#x27;; code=$?; rm -rf $dir; exit $code</span>
-company-app_2026-12-09_074026.tar.gz: OK
-Restored to /tmp/tmp.kNj4lL8HkW. Check it, then copy what you need into the live folder.
+company-app_2026-12-09_062341.tar.gz: OK
+Restored to /tmp/tmp.MIooAmqHAM. Check it, then copy what you need into the live folder.
 restore matches the live app
 </pre></div></div></div><h3>ASSIGNMENT 3 (Networking): the firewall fault on this same app</h3><div class="st"><div class="sn">25</div><div class="sb"><div class="why">The story: SSH works but the website does not. Find out why</div><ul class="how"><li>A pretend user is built on its own small network (a network namespace joined by a virtual cable)</li><li>A firewall rule is added that quietly drops traffic to ports 80 and 443. SSH on port 22 is untouched</li><li>Evidence: the user&#x27;s request times out, and tcpdump shows the request (SYN) arriving but no reply (SYN-ACK) going back. So it is not DNS and not the app. The server is dropping it</li><li>iptables lists the rule with a counter going up. Deleting the rule fixes it, by IP and by domain</li></ul><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ./networking/reproduce-firewall-fault.sh</span>
 ### 1. Everything works
-vsrv@if11        UP             10.200.0.1/24 fe80::9c:10ff:fe8a:96f3/64 
-LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:((&quot;nginx&quot;,pid=3957,fd=7),(&quot;nginx&quot;,pid=3956,fd=7),(&quot;nginx&quot;,pid=3955,fd=7),(&quot;nginx&quot;,pid=3954,fd=7),(&quot;nginx&quot;,pid=3952,fd=7),(&quot;nginx&quot;,pid=3951,fd=7),(&quot;nginx&quot;,pid=3950,fd=7),(&quot;nginx&quot;,pid=3949,fd=7),(&quot;nginx&quot;,pid=3948,fd=7),(&quot;nginx&quot;,pid=3947,fd=7),(&quot;nginx&quot;,pid=3946,fd=7),(&quot;nginx&quot;,pid=3945,fd=7),(&quot;nginx&quot;,pid=3944,fd=7))
-LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:((&quot;nginx&quot;,pid=3957,fd=8),(&quot;nginx&quot;,pid=3956,fd=8),(&quot;nginx&quot;,pid=3955,fd=8),(&quot;nginx&quot;,pid=3954,fd=8),(&quot;nginx&quot;,pid=3952,fd=8),(&quot;nginx&quot;,pid=3951,fd=8),(&quot;nginx&quot;,pid=3950,fd=8),(&quot;nginx&quot;,pid=3949,fd=8),(&quot;nginx&quot;,pid=3948,fd=8),(&quot;nginx&quot;,pid=3947,fd=8),(&quot;nginx&quot;,pid=3946,fd=8),(&quot;nginx&quot;,pid=3945,fd=8),(&quot;nginx&quot;,pid=3944,fd=8))
-LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:((&quot;python3&quot;,pid=189,fd=3))                                                                                                                                                                                                                                                                                               
-LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:((&quot;python3&quot;,pid=3828,fd=3))                                                                                                                                                                                                                                                                                              
+vsrv@if23        UP             10.200.0.1/24 fe80::9c:10ff:fe8a:96f3/64 
+LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:((&quot;python3&quot;,pid=1393,fd=3))                                                                                                                                                                                                                                                                                              
+LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:((&quot;python3&quot;,pid=195,fd=3))                                                                                                                                                                                                                                                                                               
+LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:((&quot;nginx&quot;,pid=1523,fd=7),(&quot;nginx&quot;,pid=1522,fd=7),(&quot;nginx&quot;,pid=1521,fd=7),(&quot;nginx&quot;,pid=1520,fd=7),(&quot;nginx&quot;,pid=1519,fd=7),(&quot;nginx&quot;,pid=1518,fd=7),(&quot;nginx&quot;,pid=1517,fd=7),(&quot;nginx&quot;,pid=1515,fd=7),(&quot;nginx&quot;,pid=1514,fd=7),(&quot;nginx&quot;,pid=1513,fd=7),(&quot;nginx&quot;,pid=1512,fd=7),(&quot;nginx&quot;,pid=1511,fd=7),(&quot;nginx&quot;,pid=1510,fd=7))
+LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:((&quot;nginx&quot;,pid=1523,fd=8),(&quot;nginx&quot;,pid=1522,fd=8),(&quot;nginx&quot;,pid=1521,fd=8),(&quot;nginx&quot;,pid=1520,fd=8),(&quot;nginx&quot;,pid=1519,fd=8),(&quot;nginx&quot;,pid=1518,fd=8),(&quot;nginx&quot;,pid=1517,fd=8),(&quot;nginx&quot;,pid=1515,fd=8),(&quot;nginx&quot;,pid=1514,fd=8),(&quot;nginx&quot;,pid=1513,fd=8),(&quot;nginx&quot;,pid=1512,fd=8),(&quot;nginx&quot;,pid=1511,fd=8),(&quot;nginx&quot;,pid=1510,fd=8))
 PASS  server: local HTTPS (got 200)
 PASS  client: by IP (got 200)
 PASS  client: by name (got 200)
@@ -291,9 +291,9 @@ PASS  client: by name (got 000)
 ### 3. Find it with tcpdump: a SYN arrives but no SYN-ACK goes back
 tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
 listening on vsrv, link-type EN10MB (Ethernet), snapshot length 262144 bytes
-07:40:34.090468 IP 10.200.0.2.60794 &gt; 10.200.0.1.443: Flags [S], seq 4190321745, win 64240, options [mss 1460,sackOK,TS val 3087726535 ecr 0,nop,wscale 10], length 0
-07:40:35.095990 IP 10.200.0.2.60794 &gt; 10.200.0.1.443: Flags [S], seq 4190321745, win 64240, options [mss 1460,sackOK,TS val 3087727541 ecr 0,nop,wscale 10], length 0
-07:40:36.119887 IP 10.200.0.2.60794 &gt; 10.200.0.1.443: Flags [S], seq 4190321745, win 64240, options [mss 1460,sackOK,TS val 3087728565 ecr 0,nop,wscale 10], length 0
+06:23:49.066860 IP 10.200.0.2.57176 &gt; 10.200.0.1.443: Flags [S], seq 1791557463, win 64240, options [mss 1460,sackOK,TS val 1065614894 ecr 0,nop,wscale 10], length 0
+06:23:50.093577 IP 10.200.0.2.57176 &gt; 10.200.0.1.443: Flags [S], seq 1791557463, win 64240, options [mss 1460,sackOK,TS val 1065615921 ecr 0,nop,wscale 10], length 0
+06:23:51.117543 IP 10.200.0.2.57176 &gt; 10.200.0.1.443: Flags [S], seq 1791557463, win 64240, options [mss 1460,sackOK,TS val 1065616945 ecr 0,nop,wscale 10], length 0
 
 3 packets captured
 3 packets received by filter
@@ -301,8 +301,8 @@ listening on vsrv, link-type EN10MB (Ethernet), snapshot length 262144 bytes
 PASS  SYN seen, no SYN-ACK: the packets arrive, the server drops them
 
 ### 4. Find the rule: its packet counter goes up
-Chain INPUT (policy ACCEPT 1039 packets, 138K bytes)
-    9   540 DROP       6    --  vsrv   *       0.0.0.0/0            0.0.0.0/0            multiport dports 80,443
+Chain INPUT (policy ACCEPT 2765 packets, 419K bytes)
+   10   600 DROP       6    --  vsrv   *       0.0.0.0/0            0.0.0.0/0            multiport dports 80,443
 
 ### 5. Fix it: delete the rule
 PASS  client: by IP (got 200)
