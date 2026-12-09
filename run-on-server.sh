@@ -46,7 +46,12 @@ step() {
   if ! grep -qF "### $PART" $OUT/$1 2>/dev/null; then echo "### $PART" >> $OUT/$1; echo >> $OUT/$1; fi
   echo "\$ $3" >> $OUT/$1
   if [ $STEP_MODE -eq 1 ]; then
-    bash -c "$3" 2>&1 | tee -a $OUT/$1       # show the result on screen and save it
+    # Show every command as it runs (lines starting with "+"), then its output.
+    # xtrace prints each command; BASH_XTRACEFD=3 sends that to the screen only, so the
+    # saved evidence file contains just the normal output. SHELLOPTS makes scripts started
+    # from this command (setup-users.sh and so on) show their commands too.
+    env SHELLOPTS=xtrace BASH_XTRACEFD=3 PS4=$'\033[33m$ \033[0m' \
+      bash -c "$3" 3>&2 2>&1 | tee -a $OUT/$1
     code=${PIPESTATUS[0]}
   else
     bash -c "$3" >> $OUT/$1 2>&1

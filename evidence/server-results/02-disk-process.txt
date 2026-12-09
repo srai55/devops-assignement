@@ -15,13 +15,13 @@ none            3.9G     0  3.9G   0% /run/shm
 none            3.9G   80K  3.9G   1% /mnt/wslg/versions.txt
 none            3.9G   80K  3.9G   1% /mnt/wslg/doc
 C:\             200G  195G  4.6G  98% /mnt/c
-D:\             179G  125G   54G  70% /mnt/d
+D:\             179G  124G   55G  70% /mnt/d
 tmpfs           779M   20K  779M   1% /run/user/0
 Filesystem       Inodes   IUsed    IFree IUse% Mounted on
 none             996178       5   996173    1% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
 none             996178       2   996176    1% /mnt/wsl
 drivers             999 -999001  1000000     - /usr/lib/wsl/drivers
-/dev/sde       67108864   50631 67058233    1% /
+/dev/sde       67108864   50633 67058231    1% /
 none             996178      23   996155    1% /mnt/wslg
 none             996178       5   996173    1% /usr/lib/wsl/lib
 rootfs           994738      12   994726    1% /init
@@ -38,15 +38,15 @@ exit=0
 $ du -xh --max-depth=1 / 2>/dev/null | sort -rh | head -6
 1.8G	/
 1.2G	/usr
-628M	/var
+644M	/var
 6.9M	/home
 4.4M	/etc
 960K	/root
 exit=0
 
 $ du -xh --max-depth=1 /var 2>/dev/null | sort -rh | head -6
-628M	/var
-253M	/var/log
+644M	/var
+269M	/var/log
 243M	/var/lib
 132M	/var/cache
 788K	/var/backups
@@ -55,23 +55,23 @@ exit=0
 
 $ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%cpu | head -8
     PID    PPID USER     COMMAND         %CPU %MEM
-      1       0 root     systemd          7.3  0.1
-   1021     301 root     bash             2.0  0.0
-     46       1 root     systemd-journal  0.8  0.1
-    163       1 message+ dbus-daemon      0.7  0.0
-     96       1 root     systemd-udevd    0.7  0.0
-    161       1 company+ python3          0.7  0.2
-    214       1 root     unattended-upgr  0.6  0.2
+      1       0 root     systemd         15.1  0.1
+   1071     364 root     bash             2.3  0.0
+     52       1 root     systemd-journal  1.9  0.1
+    195       1 company+ python3          1.9  0.2
+    257       1 root     unattended-upgr  1.8  0.2
+    105       1 root     systemd-udevd    1.7  0.0
+    221       1 syslog   rsyslogd         1.2  0.0
 exit=0
 
 $ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%mem | head -8
     PID    PPID USER     COMMAND         %CPU %MEM
-    214       1 root     unattended-upgr  0.6  0.2
-    161       1 company+ python3          0.7  0.2
-    760       1 company+ python3          0.5  0.2
-    176       1 root     wsl-pro-service  0.4  0.1
-      1       0 root     systemd          7.3  0.1
-    153       1 systemd+ systemd-resolve  0.3  0.1
-     46       1 root     systemd-journal  0.8  0.1
+    257       1 root     unattended-upgr  1.8  0.2
+    811       1 company+ python3          0.5  0.2
+    195       1 company+ python3          1.8  0.2
+      1       0 root     systemd         15.1  0.1
+    212       1 root     wsl-pro-service  1.1  0.1
+    120       1 systemd+ systemd-resolve  1.1  0.1
+     52       1 root     systemd-journal  1.9  0.1
 exit=0
 

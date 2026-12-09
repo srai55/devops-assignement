@@ -23,7 +23,7 @@ $ ./linux/reproduce-permission-issue.sh
 dev1 write: Permission denied
 == 2. Investigate
 uid=1001(dev1) gid=1004(dev1) groups=1004(dev1),1001(developers)
--rw-r--r-- 1 root root 12 Dec  9 06:18 /opt/company-app/app/settings.py
+-rw-r--r-- 1 root root 12 Dec  9 06:23 /opt/company-app/app/settings.py
 # file: /opt/company-app/app/settings.py
 # owner: root
 # group: root
@@ -39,6 +39,6 @@ drwxrws--- root developers app
 -rw-r--r-- root root       settings.py
 == 3. Fix: right group + group write (never chmod 777)
 dev1 write: OK
--rw-rw----+ 1 root developers 19 Dec  9 06:18 /opt/company-app/app/settings.py
+-rw-rw----+ 1 root developers 19 Dec  9 06:23 /opt/company-app/app/settings.py
 exit=0
 

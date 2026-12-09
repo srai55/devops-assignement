@@ -102,7 +102,8 @@ NGINX site.
 
 **Two modes.** `sudo ./run-on-server.sh` runs everything automatically. `sudo ./run-on-server.sh --step`
 runs the same steps one at a time: before each command it says what the command does, shows the command,
-and waits for Enter, then shows the real output. Use it to follow along or to explain the lab.
+and waits for Enter. Then it shows every command the script runs inside (lines starting with `+`, such as
+`useradd` or `chmod`) followed by the real output. Use it to follow along or to explain the lab.
 
 Each part can still be run alone, for example `sudo ./linux/setup-users.sh` or
 `sudo ./networking/reproduce-firewall-fault.sh`.
