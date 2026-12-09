@@ -29,23 +29,23 @@ PASS mon1   deny   read config
 PASS dev1   deny   read config
 PASS nobody deny   read config
 exit=0</pre><a href="linux/">open files &rarr;</a></div></section><section><div class="n">A1</div><div><h2>Assignment 1 - Linux: backup and restore</h2><p>Every backup is a new timestamped archive, written as <code>.partial</code>, checked, then renamed. Restore goes to a new folder and is compared with the live app.</p><pre>$ backup-script.sh
-2026-12-09 06:23:41 backup created: /opt/company-app/backups/company-app_2026-12-09_062341.tar.gz (4.0K)
-2026-12-09 06:23:41 removed old backup: /opt/company-app/backups/company-app_2026-12-09_061429.tar.gz
+2026-12-09 06:55:55 backup created: /opt/company-app/backups/company-app_2026-12-09_065555.tar.gz (4.0K)
+2026-12-09 06:55:55 removed old backup: /opt/company-app/backups/company-app_2026-12-09_062200.tar.gz
 exit=0
 $ dir=$(mktemp -d); archive=$(ls -1 /opt/company-app/backups/company-app_*.tar.gz | tail -1); ./linux/restore.sh $archive $dir &amp;&amp; diff -r /opt/company-app/app $dir/app &amp;&amp; echo &#x27;restore matches the live app&#x27;; code=$?; rm -rf $dir; exit $code
-company-app_2026-12-09_062341.tar.gz: OK
-Restored to /tmp/tmp.MIooAmqHAM. Check it, then copy what you need into the live folder.
+company-app_2026-12-09_065555.tar.gz: OK
+Restored to /tmp/tmp.7C8Cgyf0vc. Check it, then copy what you need into the live folder.
 restore matches the live app
 exit=0</pre><a href="linux/backup-and-recovery.md">open files &rarr;</a></div></section><section><div class="n">A2</div><div><h2>Assignment 2 - Bash health check, cron and logrotate</h2><p><code>server-health.sh</code> checks CPU, memory, disk, NGINX, ports 80/443 and the backend. Healthy exits 0, a critical failure exits 1. Here NGINX is stopped on purpose and the script catches it.</p><pre>$ systemctl stop nginx; server-health.sh /var/log/server-health.log; code=$?; systemctl start nginx; exit $code
-2026-12-09 06:23:39+0000 [INFO] ---- health check on Fiftyfive ----
-2026-12-09 06:23:40+0000 [OK] CPU 0%
-2026-12-09 06:23:40+0000 [OK] Memory 7%
-2026-12-09 06:23:40+0000 [OK] Disk / 1%
-2026-12-09 06:23:40+0000 [CRIT] NGINX is NOT running
-2026-12-09 06:23:40+0000 [CRIT] Port 80 is NOT listening
-2026-12-09 06:23:40+0000 [CRIT] Port 443 is NOT listening
-2026-12-09 06:23:40+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
-2026-12-09 06:23:40+0000 [INFO] summary: critical=3 warnings=0
+2026-12-09 06:55:54+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-09 06:55:55+0000 [OK] CPU 0%
+2026-12-09 06:55:55+0000 [OK] Memory 7%
+2026-12-09 06:55:55+0000 [OK] Disk / 1%
+2026-12-09 06:55:55+0000 [CRIT] NGINX is NOT running
+2026-12-09 06:55:55+0000 [CRIT] Port 80 is NOT listening
+2026-12-09 06:55:55+0000 [CRIT] Port 443 is NOT listening
+2026-12-09 06:55:55+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-09 06:55:55+0000 [INFO] summary: critical=3 warnings=0
 exit=1</pre><a href="bash/">open files &rarr;</a></div></section><section><div class="n">A3</div><div><h2>Assignment 3 - Networking: SSH works, the website doesn't</h2><p>A firewall rule drops ports 80/443 from a lab client only. The client times out and tcpdump shows SYN with no SYN-ACK, so the packets arrive and the host drops them. Deleting the rule fixes it.</p><pre>### ASSIGNMENT 3 (Networking): the firewall fault on this same app
 ### 1. Everything works
 PASS  server: local HTTPS (got 200)
@@ -64,7 +64,7 @@ PASS  client: /api/hello (got 200)
 Networking lab: all checks passed</pre><a href="networking/">open files &rarr;</a></div></section><section><div class="n">A4+5</div><div><h2>Assignments 4 and 5 - NGINX reverse proxy and HTTPS security</h2><p>NGINX is the only way in. It redirects HTTP to HTTPS, serves the frontend on <code>/</code>, and forwards <code>/api/</code> to the API with the real client IP in headers. Both backends only listen on 127.0.0.1.</p><pre>$ curl -sI --noproxy &#x27;*&#x27; http://app.company.local/
 HTTP/1.1 301 Moved Permanently
 Server: nginx
-Date: Wed, 09 Dec 2026 06:23:34 GMT
+Date: Wed, 09 Dec 2026 06:55:49 GMT
 Content-Type: text/html
 Content-Length: 162
 Connection: keep-alive
@@ -75,29 +75,26 @@ $ curl -skf --noproxy &#x27;*&#x27; https://app.company.local/api/hello; echo
 exit=0</pre><a href="nginx/">open files &rarr;</a></div></section></div>
 <div id="steps" class="view"><div class="box"><strong>Step by step: every command, what it does, and its real output</strong><p style="margin:6px 0 0">Run it yourself the same way: <code>sudo ./run-on-server.sh --step</code> pauses before each command and waits for Enter. Without <code>--step</code> it runs everything automatically.</p></div><h3>0. Environment</h3><div class="st"><div class="sn">1</div><div class="sb"><div class="why">Note which machine this runs on: OS, kernel, CPUs, memory, disk, IP addresses</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ date; grep PRETTY_NAME /etc/os-release; uname -r; systemd-detect-virt; nproc; free -h; df -h /; ip -br addr</span>
 <span class="tr">$ date</span>
-Wed Dec  9 06:22:57 UTC 2026
+Wed Dec  9 06:55:19 UTC 2026
 <span class="tr">$ grep PRETTY_NAME /etc/os-release</span>
-PRETTY_NAME=&quot;Ubuntu 24.04.5 LTS&quot;
 <span class="tr">$ uname -r</span>
-6.18.33.2-microsoft-standard-WSL2
+PRETTY_NAME=&quot;Ubuntu 24.04.5 LTS&quot;
 <span class="tr">$ systemd-detect-virt</span>
-wsl
+6.18.33.2-microsoft-standard-WSL2
 <span class="tr">$ nproc</span>
-12
+wsl
 <span class="tr">$ free -h</span>
+12
                total        used        free      shared  buff/cache   available
-Mem:           7.6Gi       668Mi       6.2Gi       3.5Mi       964Mi       6.9Gi
+Mem:           7.6Gi       677Mi       6.1Gi       3.7Mi       1.0Gi       6.9Gi
 Swap:          2.0Gi          0B       2.0Gi
 <span class="tr">$ df -h /</span>
 Filesystem      Size  Used Avail Use% Mounted on
-/dev/sde       1007G  1.8G  954G   1% /
+/dev/sde       1007G  1.9G  954G   1% /
 <span class="tr">$ ip -br addr</span>
 lo               UNKNOWN        127.0.0.1/8 10.255.255.254/32 ::1/128 
-eth0             UP             172.17.25.212/20 fe80::215:5dff:fe97:e978/64 
+eth0             UP             172.17.25.212/20 fe80::215:5dff:fe97:e9f9/64 
 </pre></div></div></div><h3>ASSIGNMENT 1 (Linux): users, groups, folders and permissions</h3><div class="st"><div class="sn">2</div><div class="sb"><div class="why">Create the groups, users, /opt/company-app folders, ownership, setgid and ACLs</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ./linux/setup-users.sh</span>
-<span class="tr">$ set -e</span>
-<span class="tr">$ &#x27;[&#x27; 0 -eq 0 &#x27;]&#x27;</span>
-<span class="tr">$ APP=/opt/company-app</span>
 <span class="tr">$ command -v setfacl</span>
 <span class="tr">$ for group in developers devops monitoring</span>
 <span class="tr">$ getent group developers</span>
@@ -135,8 +132,6 @@ eth0             UP             172.17.25.212/20 fe80::215:5dff:fe97:e978/64
 <span class="tr">$ echo &#x27;Done. Check with: getfacl /opt/company-app/app&#x27;</span>
 Done. Check with: getfacl /opt/company-app/app
 </pre></div></div></div><div class="st"><div class="sn">3</div><div class="sb"><div class="why">Prove the rules: developers can edit, monitoring can only read logs, outsiders see nothing</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ./linux/test-permissions.sh</span>
-<span class="tr">$ APP=/opt/company-app</span>
-<span class="tr">$ failed=0</span>
 <span class="tr">$ echo &#x27;demo log line&#x27;</span>
 <span class="tr">$ echo DB_PASSWORD=example-only</span>
 <span class="tr">$ chmod 640 /opt/company-app/logs/demo.log</span>
@@ -145,91 +140,48 @@ Done. Check with: getfacl /opt/company-app/app
 <span class="tr">$ check allow dev1 &#x27;create app file&#x27; &#x27;echo v1 &gt; /opt/company-app/app/demo.txt&#x27;</span>
 <span class="tr">$ runuser -u dev1 -- bash -c &#x27;echo v1 &gt; /opt/company-app/app/demo.txt&#x27;</span>
 <span class="tr">$ echo v1</span>
-<span class="tr">$ result=allow</span>
-<span class="tr">$ &#x27;[&#x27; allow = allow &#x27;]&#x27;</span>
-<span class="tr">$ status=PASS</span>
-<span class="tr">$ printf &#x27;%-4s %-6s %-6s %s\n&#x27; PASS dev1 allow &#x27;create app file&#x27;</span>
 PASS dev1   allow  create app file
 <span class="tr">$ check allow dev2 &#x27;edit teammate&#x27;\&#x27;&#x27;s app file&#x27; &#x27;echo v2 &gt;&gt; /opt/company-app/app/demo.txt&#x27;</span>
 <span class="tr">$ runuser -u dev2 -- bash -c &#x27;echo v2 &gt;&gt; /opt/company-app/app/demo.txt&#x27;</span>
 <span class="tr">$ echo v2</span>
-<span class="tr">$ result=allow</span>
-<span class="tr">$ &#x27;[&#x27; allow = allow &#x27;]&#x27;</span>
-<span class="tr">$ status=PASS</span>
-<span class="tr">$ printf &#x27;%-4s %-6s %-6s %s\n&#x27; PASS dev2 allow &#x27;edit teammate&#x27;\&#x27;&#x27;s app file&#x27;</span>
 PASS dev2   allow  edit teammate&#x27;s app file
 <span class="tr">$ check allow ops1 &#x27;edit app file&#x27; &#x27;echo ops &gt;&gt; /opt/company-app/app/demo.txt&#x27;</span>
 <span class="tr">$ runuser -u ops1 -- bash -c &#x27;echo ops &gt;&gt; /opt/company-app/app/demo.txt&#x27;</span>
 <span class="tr">$ echo ops</span>
-<span class="tr">$ result=allow</span>
-<span class="tr">$ &#x27;[&#x27; allow = allow &#x27;]&#x27;</span>
-<span class="tr">$ status=PASS</span>
-<span class="tr">$ printf &#x27;%-4s %-6s %-6s %s\n&#x27; PASS ops1 allow &#x27;edit app file&#x27;</span>
 PASS ops1   allow  edit app file
 <span class="tr">$ check allow ops1 &#x27;edit config&#x27; &#x27;echo X=1 &gt;&gt; /opt/company-app/config/demo.env&#x27;</span>
 <span class="tr">$ runuser -u ops1 -- bash -c &#x27;echo X=1 &gt;&gt; /opt/company-app/config/demo.env&#x27;</span>
 <span class="tr">$ echo X=1</span>
-<span class="tr">$ result=allow</span>
-<span class="tr">$ &#x27;[&#x27; allow = allow &#x27;]&#x27;</span>
-<span class="tr">$ status=PASS</span>
-<span class="tr">$ printf &#x27;%-4s %-6s %-6s %s\n&#x27; PASS ops1 allow &#x27;edit config&#x27;</span>
 PASS ops1   allow  edit config
 <span class="tr">$ check allow mon1 &#x27;read log&#x27; &#x27;cat /opt/company-app/logs/demo.log&#x27;</span>
 <span class="tr">$ runuser -u mon1 -- bash -c &#x27;cat /opt/company-app/logs/demo.log&#x27;</span>
 <span class="tr">$ cat /opt/company-app/logs/demo.log</span>
-<span class="tr">$ result=allow</span>
-<span class="tr">$ &#x27;[&#x27; allow = allow &#x27;]&#x27;</span>
-<span class="tr">$ status=PASS</span>
-<span class="tr">$ printf &#x27;%-4s %-6s %-6s %s\n&#x27; PASS mon1 allow &#x27;read log&#x27;</span>
 PASS mon1   allow  read log
 <span class="tr">$ check deny mon1 &#x27;modify log&#x27; &#x27;echo x &gt;&gt; /opt/company-app/logs/demo.log&#x27;</span>
 <span class="tr">$ runuser -u mon1 -- bash -c &#x27;echo x &gt;&gt; /opt/company-app/logs/demo.log&#x27;</span>
 <span class="tr">$ echo x</span>
-<span class="tr">$ result=deny</span>
-<span class="tr">$ &#x27;[&#x27; deny = deny &#x27;]&#x27;</span>
-<span class="tr">$ status=PASS</span>
-<span class="tr">$ printf &#x27;%-4s %-6s %-6s %s\n&#x27; PASS mon1 deny &#x27;modify log&#x27;</span>
 PASS mon1   deny   modify log
 <span class="tr">$ check deny mon1 &#x27;delete log&#x27; &#x27;rm -f /opt/company-app/logs/demo.log&#x27;</span>
 <span class="tr">$ runuser -u mon1 -- bash -c &#x27;rm -f /opt/company-app/logs/demo.log&#x27;</span>
 <span class="tr">$ rm -f /opt/company-app/logs/demo.log</span>
-<span class="tr">$ result=deny</span>
-<span class="tr">$ &#x27;[&#x27; deny = deny &#x27;]&#x27;</span>
-<span class="tr">$ status=PASS</span>
-<span class="tr">$ printf &#x27;%-4s %-6s %-6s %s\n&#x27; PASS mon1 deny &#x27;delete log&#x27;</span>
 PASS mon1   deny   delete log
 <span class="tr">$ check deny mon1 &#x27;read config&#x27; &#x27;cat /opt/company-app/config/demo.env&#x27;</span>
 <span class="tr">$ runuser -u mon1 -- bash -c &#x27;cat /opt/company-app/config/demo.env&#x27;</span>
 <span class="tr">$ cat /opt/company-app/config/demo.env</span>
-<span class="tr">$ result=deny</span>
-<span class="tr">$ &#x27;[&#x27; deny = deny &#x27;]&#x27;</span>
-<span class="tr">$ status=PASS</span>
-<span class="tr">$ printf &#x27;%-4s %-6s %-6s %s\n&#x27; PASS mon1 deny &#x27;read config&#x27;</span>
 PASS mon1   deny   read config
 <span class="tr">$ check deny dev1 &#x27;read config&#x27; &#x27;cat /opt/company-app/config/demo.env&#x27;</span>
 <span class="tr">$ runuser -u dev1 -- bash -c &#x27;cat /opt/company-app/config/demo.env&#x27;</span>
 <span class="tr">$ cat /opt/company-app/config/demo.env</span>
-<span class="tr">$ result=deny</span>
-<span class="tr">$ &#x27;[&#x27; deny = deny &#x27;]&#x27;</span>
-<span class="tr">$ status=PASS</span>
-<span class="tr">$ printf &#x27;%-4s %-6s %-6s %s\n&#x27; PASS dev1 deny &#x27;read config&#x27;</span>
 PASS dev1   deny   read config
 <span class="tr">$ check deny nobody &#x27;read config&#x27; &#x27;cat /opt/company-app/config/demo.env&#x27;</span>
 <span class="tr">$ runuser -u nobody -- bash -c &#x27;cat /opt/company-app/config/demo.env&#x27;</span>
 <span class="tr">$ cat /opt/company-app/config/demo.env</span>
-<span class="tr">$ result=deny</span>
-<span class="tr">$ &#x27;[&#x27; deny = deny &#x27;]&#x27;</span>
-<span class="tr">$ status=PASS</span>
-<span class="tr">$ printf &#x27;%-4s %-6s %-6s %s\n&#x27; PASS nobody deny &#x27;read config&#x27;</span>
 PASS nobody deny   read config
 <span class="tr">$ rm -f /opt/company-app/app/demo.txt /opt/company-app/logs/demo.log /opt/company-app/config/demo.env</span>
-<span class="tr">$ exit 0</span>
 </pre></div></div></div><div class="st"><div class="sn">4</div><div class="sb"><div class="why">Reproduce &#x27;in the group but cannot write&#x27;, investigate it, fix it without chmod 777</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ./linux/reproduce-permission-issue.sh</span>
-<span class="tr">$ &#x27;[&#x27; 0 -eq 0 &#x27;]&#x27;</span>
-<span class="tr">$ FILE=/opt/company-app/app/settings.py</span>
 <span class="tr">$ echo &#x27;== 1. Break it: root makes a file elsewhere and MOVES it in&#x27;</span>
-== 1. Break it: root makes a file elsewhere and MOVES it in
 <span class="tr">$ echo &#x27;   (mv keeps the old owner and mode; setgid only applies to files created in the folder)&#x27;</span>
+== 1. Break it: root makes a file elsewhere and MOVES it in
    (mv keeps the old owner and mode; setgid only applies to files created in the folder)
 <span class="tr">$ rm -f /opt/company-app/app/settings.py /tmp/settings.py</span>
 <span class="tr">$ echo DEBUG=False</span>
@@ -242,10 +194,10 @@ dev1 write: Permission denied
 <span class="tr">$ echo &#x27;== 2. Investigate&#x27;</span>
 <span class="tr">$ id dev1</span>
 == 2. Investigate
-uid=1001(dev1) gid=1004(dev1) groups=1004(dev1),1001(developers)
 <span class="tr">$ ls -l /opt/company-app/app/settings.py</span>
--rw-r--r-- 1 root root 12 Dec  9 06:22 /opt/company-app/app/settings.py
+uid=1001(dev1) gid=1004(dev1) groups=1004(dev1),1001(developers)
 <span class="tr">$ getfacl -p /opt/company-app/app/settings.py</span>
+-rw-r--r-- 1 root root 12 Dec  9 06:55 /opt/company-app/app/settings.py
 # file: /opt/company-app/app/settings.py
 # owner: root
 # group: root
@@ -261,49 +213,49 @@ drwxr-xr-x root root       company-app
 drwxrws--- root developers app
 -rw-r--r-- root root       settings.py
 <span class="tr">$ echo &#x27;== 3. Fix: right group + group write (never chmod 777)&#x27;</span>
-<span class="tr">$ chgrp developers /opt/company-app/app/settings.py</span>
 == 3. Fix: right group + group write (never chmod 777)
+<span class="tr">$ chgrp developers /opt/company-app/app/settings.py</span>
 <span class="tr">$ chmod 660 /opt/company-app/app/settings.py</span>
 <span class="tr">$ setfacl -m g:devops:rw,g:companyapp:r /opt/company-app/app/settings.py</span>
 <span class="tr">$ try_write</span>
 <span class="tr">$ runuser -u dev1 -- bash -c &#x27;echo change &gt;&gt; /opt/company-app/app/settings.py&#x27;</span>
 <span class="tr">$ echo change</span>
 <span class="tr">$ echo &#x27;dev1 write: OK&#x27;</span>
-dev1 write: OK
 <span class="tr">$ ls -l /opt/company-app/app/settings.py</span>
--rw-rw----+ 1 root developers 19 Dec  9 06:22 /opt/company-app/app/settings.py
+dev1 write: OK
+-rw-rw----+ 1 root developers 19 Dec  9 06:55 /opt/company-app/app/settings.py
 </pre></div></div></div><h3>ASSIGNMENT 1 (Linux): disk space and processes</h3><div class="st"><div class="sn">5</div><div class="sb"><div class="why">Disk space and inodes (a disk can be &#x27;full&#x27; with free space if inodes run out)</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ df -h; df -i</span>
 <span class="tr">$ df -h</span>
 Filesystem      Size  Used Avail Use% Mounted on
 none            3.9G     0  3.9G   0% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
 none            3.9G  4.0K  3.9G   1% /mnt/wsl
 drivers         200G  195G  4.6G  98% /usr/lib/wsl/drivers
-/dev/sde       1007G  1.8G  954G   1% /
+/dev/sde       1007G  1.9G  954G   1% /
 none            3.9G   36K  3.9G   1% /mnt/wslg
 none            3.9G     0  3.9G   0% /usr/lib/wsl/lib
 rootfs          3.8G  2.8M  3.8G   1% /init
 none            3.9G  536K  3.8G   1% /run
 none            3.9G     0  3.9G   0% /run/lock
 none            3.9G     0  3.9G   0% /run/shm
-none            3.9G   80K  3.9G   1% /mnt/wslg/versions.txt
-none            3.9G   80K  3.9G   1% /mnt/wslg/doc
+none            3.9G   76K  3.9G   1% /mnt/wslg/versions.txt
+none            3.9G   76K  3.9G   1% /mnt/wslg/doc
 C:\             200G  195G  4.6G  98% /mnt/c
 D:\             179G  124G   55G  70% /mnt/d
 tmpfs           779M   20K  779M   1% /run/user/0
 <span class="tr">$ df -i</span>
 Filesystem       Inodes   IUsed    IFree IUse% Mounted on
-none             996178       5   996173    1% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
-none             996178       2   996176    1% /mnt/wsl
+none             996177       5   996172    1% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
+none             996177       2   996175    1% /mnt/wsl
 drivers             999 -999001  1000000     - /usr/lib/wsl/drivers
-/dev/sde       67108864   50637 67058227    1% /
-none             996178      23   996155    1% /mnt/wslg
-none             996178       5   996173    1% /usr/lib/wsl/lib
+/dev/sde       67108864   50732 67058132    1% /
+none             996177      23   996154    1% /mnt/wslg
+none             996177       5   996172    1% /usr/lib/wsl/lib
 rootfs           994738      12   994726    1% /init
-none             996178     603   995575    1% /run
-none             996178       2   996176    1% /run/lock
-none             996178       1   996177    1% /run/shm
-none             996178      53   996125    1% /mnt/wslg/versions.txt
-none             996178      53   996125    1% /mnt/wslg/doc
+none             996177     603   995574    1% /run
+none             996177       2   996175    1% /run/lock
+none             996177       1   996176    1% /run/shm
+none             996177      52   996125    1% /mnt/wslg/versions.txt
+none             996177      52   996125    1% /mnt/wslg/doc
 C:\                 999 -999001  1000000     - /mnt/c
 D:\                 999 -999001  1000000     - /mnt/d
 tmpfs            199235      44   199191    1% /run/user/0
@@ -311,61 +263,55 @@ tmpfs            199235      44   199191    1% /run/user/0
 <span class="tr">$ du -xh --max-depth=1 /</span>
 <span class="tr">$ sort -rh</span>
 <span class="tr">$ head -6</span>
-1.8G	/
+1.9G	/
 1.2G	/usr
-644M	/var
+712M	/var
 6.9M	/home
 4.4M	/etc
 960K	/root
 </pre></div></div></div><div class="st"><div class="sn">7</div><div class="sb"><div class="why">Same inside /var, where logs and caches usually grow</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ du -xh --max-depth=1 /var 2&gt;/dev/null | sort -rh | head -6</span>
-<span class="tr">$ sort -rh</span>
 <span class="tr">$ du -xh --max-depth=1 /var</span>
+<span class="tr">$ sort -rh</span>
 <span class="tr">$ head -6</span>
-644M	/var
-269M	/var/log
-243M	/var/lib
-132M	/var/cache
+712M	/var
+329M	/var/log
+245M	/var/lib
+138M	/var/cache
 788K	/var/backups
 44K	/var/tmp
 </pre></div></div></div><div class="st"><div class="sn">8</div><div class="sb"><div class="why">Processes using the most CPU, with their owner and parent</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%cpu | head -8</span>
-<span class="tr">$ head -8</span>
 <span class="tr">$ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%cpu</span>
+<span class="tr">$ head -8</span>
     PID    PPID USER     COMMAND         %CPU %MEM
-      1       0 root     systemd         28.6  0.1
-    257       1 root     unattended-upgr  6.7  0.2
-    195       1 company+ python3          6.2  0.2
-    194       1 company+ python3          6.1  0.2
-     52       1 root     systemd-journal  5.0  0.1
-    105       1 root     systemd-udevd    4.9  0.0
-    417       1 root     systemd          4.3  0.1
+      1       0 root     systemd         15.4  0.1
+    182       1 root     snapd            4.6  0.4
+    371       1 root     systemd          3.7  0.1
+     93       1 root     systemd-udevd    3.6  0.0
+     43       1 root     systemd-journal  3.5  0.1
+    238       1 root     unattended-upgr  3.3  0.2
+    173       1 company+ python3          2.7  0.2
 </pre></div></div></div><div class="st"><div class="sn">9</div><div class="sb"><div class="why">Processes using the most memory</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%mem | head -8</span>
 <span class="tr">$ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%mem</span>
 <span class="tr">$ head -8</span>
     PID    PPID USER     COMMAND         %CPU %MEM
-    257       1 root     unattended-upgr  6.6  0.2
-    195       1 company+ python3          6.1  0.2
-    194       1 company+ python3          6.0  0.2
-    212       1 root     wsl-pro-service  3.7  0.1
-      1       0 root     systemd         28.4  0.1
-    120       1 systemd+ systemd-resolve  3.4  0.1
-     52       1 root     systemd-journal  5.0  0.1
+    182       1 root     snapd            4.6  0.4
+    238       1 root     unattended-upgr  3.3  0.2
+    173       1 company+ python3          2.6  0.2
+    172       1 company+ python3          2.6  0.2
+    199       1 root     wsl-pro-service  2.1  0.1
+    108       1 systemd+ systemd-resolve  2.6  0.1
+      1       0 root     systemd         15.3  0.1
 </pre></div></div></div><h3>ASSIGNMENTS 4 + 5 (NGINX): reverse proxy and HTTPS security. Done before the health check because the health check watches NGINX</h3><div class="st"><div class="sn">10</div><div class="sb"><div class="why">[A4+A5] Install the backends, make a self-signed certificate, install the NGINX config, start everything</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ./nginx/setup-nginx.sh</span>
-<span class="tr">$ set -e</span>
-<span class="tr">$ &#x27;[&#x27; 0 -eq 0 &#x27;]&#x27;</span>
 <span class="tr">$ id companyapp</span>
 +++ dirname ./nginx/setup-nginx.sh
 ++ cd ./nginx
 ++ pwd
-<span class="tr">$ HERE=/mnt/d/Devopsv2/devops-phase1-assignment/nginx</span>
 ++ dirname /mnt/d/Devopsv2/devops-phase1-assignment/nginx
-<span class="tr">$ ROOT=/mnt/d/Devopsv2/devops-phase1-assignment</span>
-<span class="tr">$ CONF=/mnt/d/Devopsv2/devops-phase1-assignment/nginx/configurations</span>
 <span class="tr">$ command -v nginx</span>
 <span class="tr">$ install -m 640 -o root -g developers /mnt/d/Devopsv2/devops-phase1-assignment/app/server.py /opt/company-app/app/server.py</span>
 <span class="tr">$ setfacl -m g:companyapp:r,g:devops:rw /opt/company-app/app/server.py</span>
 <span class="tr">$ install -m 644 /mnt/d/Devopsv2/devops-phase1-assignment/app/company-api.service /mnt/d/Devopsv2/devops-phase1-assignment/app/company-frontend.service /etc/systemd/system/</span>
 <span class="tr">$ install -d -m 700 /etc/nginx/ssl</span>
-<span class="tr">$ &#x27;[&#x27; &#x27;!&#x27; -f /etc/nginx/ssl/app.company.local.key &#x27;]&#x27;</span>
 <span class="tr">$ install -D -m 644 /mnt/d/Devopsv2/devops-phase1-assignment/nginx/configurations/50x.html /var/www/company-app/errors/50x.html</span>
 <span class="tr">$ install -D -m 644 /mnt/d/Devopsv2/devops-phase1-assignment/nginx/configurations/security-headers.conf /etc/nginx/snippets/company-security-headers.conf</span>
 <span class="tr">$ install -m 644 /mnt/d/Devopsv2/devops-phase1-assignment/nginx/configurations/company-app.conf /etc/nginx/sites-available/company-app.conf</span>
@@ -375,7 +321,6 @@ tmpfs            199235      44   199191    1% /run/user/0
 <span class="tr">$ echo &#x27;127.0.0.1 app.company.local&#x27;</span>
 <span class="tr">$ nginx -t</span>
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
-<span class="tr">$ &#x27;[&#x27; -d /run/systemd/system &#x27;]&#x27;</span>
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 <span class="tr">$ systemctl daemon-reload</span>
 <span class="tr">$ systemctl enable --now company-frontend company-api nginx</span>
@@ -398,7 +343,7 @@ enabled
 </pre></div></div></div><div class="st"><div class="sn">14</div><div class="sb"><div class="why">[A5] HTTP must answer 301 and redirect to HTTPS</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ curl -sI --noproxy &#x27;*&#x27; http://app.company.local/</span>
 HTTP/1.1 301 Moved Permanently
 Server: nginx
-Date: Wed, 09 Dec 2026 06:23:08 GMT
+Date: Wed, 09 Dec 2026 06:55:26 GMT
 Content-Type: text/html
 Content-Length: 162
 Connection: keep-alive
@@ -406,7 +351,7 @@ Location: https://app.company.local/
 </pre></div></div></div><div class="st"><div class="sn">15</div><div class="sb"><div class="why">[A5] HTTPS frontend: shows the security headers and no NGINX version</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ curl -skf --noproxy &#x27;*&#x27; -D - https://app.company.local/</span>
 HTTP/1.1 200 OK
 Server: nginx
-Date: Wed, 09 Dec 2026 06:23:08 GMT
+Date: Wed, 09 Dec 2026 06:55:27 GMT
 Content-Type: text/html
 Content-Length: 30
 Connection: keep-alive
@@ -422,13 +367,13 @@ Content-Security-Policy: default-src &#x27;self&#x27;
 {&quot;service&quot;: &quot;api&quot;, &quot;path&quot;: &quot;/api/hello&quot;, &quot;host&quot;: &quot;app.company.local&quot;, &quot;x_real_ip&quot;: &quot;127.0.0.1&quot;, &quot;x_forwarded_for&quot;: &quot;127.0.0.1&quot;, &quot;x_forwarded_proto&quot;: &quot;https&quot;}+ echo
 </pre></div></div></div><div class="st"><div class="sn">17</div><div class="sb"><div class="why">[A4] Listening ports: 80/443 on all addresses, 3000/5000 only on 127.0.0.1 (backends not exposed)</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ss -ltnp</span>
 State  Recv-Q Send-Q  Local Address:Port Peer Address:PortProcess                                                                                                                                                                                                                                                                                                            
-LISTEN 0      4096    127.0.0.53%lo:53        0.0.0.0:*    users:((&quot;systemd-resolve&quot;,pid=120,fd=15))                                                                                                                                                                                                                                                                         
+LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:((&quot;nginx&quot;,pid=744,fd=8),(&quot;nginx&quot;,pid=743,fd=8),(&quot;nginx&quot;,pid=742,fd=8),(&quot;nginx&quot;,pid=741,fd=8),(&quot;nginx&quot;,pid=740,fd=8),(&quot;nginx&quot;,pid=739,fd=8),(&quot;nginx&quot;,pid=738,fd=8),(&quot;nginx&quot;,pid=737,fd=8),(&quot;nginx&quot;,pid=736,fd=8),(&quot;nginx&quot;,pid=735,fd=8),(&quot;nginx&quot;,pid=734,fd=8),(&quot;nginx&quot;,pid=733,fd=8),(&quot;nginx&quot;,pid=208,fd=8))
+LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:((&quot;nginx&quot;,pid=744,fd=7),(&quot;nginx&quot;,pid=743,fd=7),(&quot;nginx&quot;,pid=742,fd=7),(&quot;nginx&quot;,pid=741,fd=7),(&quot;nginx&quot;,pid=740,fd=7),(&quot;nginx&quot;,pid=739,fd=7),(&quot;nginx&quot;,pid=738,fd=7),(&quot;nginx&quot;,pid=737,fd=7),(&quot;nginx&quot;,pid=736,fd=7),(&quot;nginx&quot;,pid=735,fd=7),(&quot;nginx&quot;,pid=734,fd=7),(&quot;nginx&quot;,pid=733,fd=7),(&quot;nginx&quot;,pid=208,fd=7))
+LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:((&quot;python3&quot;,pid=172,fd=3))                                                                                                                                                                                                                                                                                  
+LISTEN 0      4096    127.0.0.53%lo:53        0.0.0.0:*    users:((&quot;systemd-resolve&quot;,pid=108,fd=15))                                                                                                                                                                                                                                                                         
+LISTEN 0      4096       127.0.0.54:53        0.0.0.0:*    users:((&quot;systemd-resolve&quot;,pid=108,fd=17))                                                                                                                                                                                                                                                                         
 LISTEN 0      1000   10.255.255.254:53        0.0.0.0:*                                                                                                                                                                                                                                                                                                                      
-LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:((&quot;python3&quot;,pid=194,fd=3))                                                                                                                                                                                                                                                                                  
-LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:((&quot;python3&quot;,pid=195,fd=3))                                                                                                                                                                                                                                                                                  
-LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:((&quot;nginx&quot;,pid=774,fd=7),(&quot;nginx&quot;,pid=773,fd=7),(&quot;nginx&quot;,pid=772,fd=7),(&quot;nginx&quot;,pid=771,fd=7),(&quot;nginx&quot;,pid=770,fd=7),(&quot;nginx&quot;,pid=769,fd=7),(&quot;nginx&quot;,pid=768,fd=7),(&quot;nginx&quot;,pid=767,fd=7),(&quot;nginx&quot;,pid=766,fd=7),(&quot;nginx&quot;,pid=765,fd=7),(&quot;nginx&quot;,pid=764,fd=7),(&quot;nginx&quot;,pid=763,fd=7),(&quot;nginx&quot;,pid=227,fd=7))
-LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:((&quot;nginx&quot;,pid=774,fd=8),(&quot;nginx&quot;,pid=773,fd=8),(&quot;nginx&quot;,pid=772,fd=8),(&quot;nginx&quot;,pid=771,fd=8),(&quot;nginx&quot;,pid=770,fd=8),(&quot;nginx&quot;,pid=769,fd=8),(&quot;nginx&quot;,pid=768,fd=8),(&quot;nginx&quot;,pid=767,fd=8),(&quot;nginx&quot;,pid=766,fd=8),(&quot;nginx&quot;,pid=765,fd=8),(&quot;nginx&quot;,pid=764,fd=8),(&quot;nginx&quot;,pid=763,fd=8),(&quot;nginx&quot;,pid=227,fd=8))
-LISTEN 0      4096       127.0.0.54:53        0.0.0.0:*    users:((&quot;systemd-resolve&quot;,pid=120,fd=17))                                                                                                                                                                                                                                                                         
+LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:((&quot;python3&quot;,pid=173,fd=3))                                                                                                                                                                                                                                                                                  
 </pre></div></div></div><div class="st"><div class="sn">18</div><div class="sb"><div class="why">[A4] Troubleshooting case: stop only the API, /api/ gives 502 and the error log shows why</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ systemctl stop company-api; curl -sk --noproxy &#x27;*&#x27; -o /dev/null -w &#x27;API stopped: HTTP %{http_code}\n&#x27; https://app.company.local/api/hello; systemctl start company-api; sleep 2; tail -n 3 /var/log/nginx/company-app.error.log</span>
 <span class="tr">$ systemctl stop company-api</span>
 <span class="tr">$ curl -sk --noproxy &#x27;*&#x27; -o /dev/null -w &#x27;API stopped: HTTP %{http_code}\n&#x27; https://app.company.local/api/hello</span>
@@ -436,25 +381,15 @@ API stopped: HTTP 502
 <span class="tr">$ systemctl start company-api</span>
 <span class="tr">$ sleep 2</span>
 <span class="tr">$ tail -n 3 /var/log/nginx/company-app.error.log</span>
-2026/12/09 06:21:28 [error] 746#746: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
-2026/12/09 06:21:54 [error] 1339#1339: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
-2026/12/09 06:23:09 [error] 765#765: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
+2026/12/09 06:36:07 [error] 672#672: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
+2026/12/09 06:36:09 [error] 674#674: *22 access forbidden by rule, client: 172.17.25.212, server: app.company.local, request: &quot;GET /api/admin HTTP/1.1&quot;, host: &quot;app.company.local&quot;
+2026/12/09 06:55:27 [error] 735#735: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
 </pre></div></div></div><h3>ASSIGNMENT 2 (Bash): health check script, cron and a failure test</h3><div class="st"><div class="sn">19</div><div class="sb"><div class="why">Install the scripts where cron can find them</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ install -m 755 bash/server-health.sh linux/backup-script.sh /usr/local/bin/</span>
 </pre></div></div></div><div class="st"><div class="sn">20</div><div class="sb"><div class="why">Install the cron jobs (health every 5 minutes, backup daily) and the log rotation</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ install -m 644 bash/server-health.cron /etc/cron.d/server-health &amp;&amp; install -m 644 linux/backup.cron /etc/cron.d/company-app-backup &amp;&amp; install -m 644 bash/server-health.logrotate /etc/logrotate.d/server-health</span>
 <span class="tr">$ install -m 644 bash/server-health.cron /etc/cron.d/server-health</span>
 <span class="tr">$ install -m 644 linux/backup.cron /etc/cron.d/company-app-backup</span>
 <span class="tr">$ install -m 644 bash/server-health.logrotate /etc/logrotate.d/server-health</span>
 </pre></div></div></div><div class="st"><div class="sn">21</div><div class="sb"><div class="why">Run the health check on a healthy server: all OK, exit 0</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ server-health.sh /var/log/server-health.log</span>
-<span class="tr">$ CPU_WARN=80</span>
-<span class="tr">$ MEM_WARN=80</span>
-<span class="tr">$ DISK_WARN=80</span>
-<span class="tr">$ DISK_CRIT=90</span>
-<span class="tr">$ DISK_PATHS=/</span>
-<span class="tr">$ BACKEND_URL=http://127.0.0.1:5000/health</span>
-<span class="tr">$ LOG=/var/log/server-health.log</span>
-<span class="tr">$ &#x27;[&#x27; 1 -ne 1 &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; -z /var/log/server-health.log &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; -d /var/log/server-health.log &#x27;]&#x27;</span>
 <span class="tr">$ touch /var/log/server-health.log</span>
 <span class="tr">$ for value in $CPU_WARN $MEM_WARN $DISK_WARN $DISK_CRIT</span>
 <span class="tr">$ case $value in</span>
@@ -462,324 +397,202 @@ API stopped: HTTP 502
 <span class="tr">$ case $value in</span>
 <span class="tr">$ for value in $CPU_WARN $MEM_WARN $DISK_WARN $DISK_CRIT</span>
 <span class="tr">$ case $value in</span>
+2026-12-09 06:55:30+0000 [INFO] ---- health check on Fiftyfive ----
 <span class="tr">$ for value in $CPU_WARN $MEM_WARN $DISK_WARN $DISK_CRIT</span>
 <span class="tr">$ case $value in</span>
-<span class="tr">$ CRITICAL=0</span>
-<span class="tr">$ WARNINGS=0</span>
 ++ hostname
 <span class="tr">$ log INFO &#x27;---- health check on Fiftyfive ----&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:12+0000 [INFO] ---- health check on Fiftyfive ----&#x27;</span>
-2026-12-09 06:23:12+0000 [INFO] ---- health check on Fiftyfive ----
-<span class="tr">$ &#x27;[&#x27; INFO = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; INFO = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:30+0000 [INFO] ---- health check on Fiftyfive ----&#x27;</span>
 <span class="tr">$ check_cpu</span>
 ++ vmstat 1 2
 ++ tail -1
 ++ awk &#x27;{print $15}&#x27;
-<span class="tr">$ idle=100</span>
-<span class="tr">$ used=0</span>
-<span class="tr">$ &#x27;[&#x27; 0 -ge 80 &#x27;]&#x27;</span>
 <span class="tr">$ log OK &#x27;CPU 0%&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
+2026-12-09 06:55:31+0000 [OK] CPU 0%
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:13+0000 [OK] CPU 0%&#x27;</span>
-2026-12-09 06:23:13+0000 [OK] CPU 0%
-<span class="tr">$ &#x27;[&#x27; OK = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; OK = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:31+0000 [OK] CPU 0%&#x27;</span>
 <span class="tr">$ check_memory</span>
 ++ free
 ++ awk &#x27;/^Mem:/ {printf &quot;%d&quot;, ($2 - $7) * 100 / $2}&#x27;
-<span class="tr">$ used=7</span>
-<span class="tr">$ &#x27;[&#x27; 7 -ge 80 &#x27;]&#x27;</span>
-<span class="tr">$ log OK &#x27;Memory 7%&#x27;</span>
+<span class="tr">$ log OK &#x27;Memory 8%&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
+2026-12-09 06:55:31+0000 [OK] Memory 8%
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:13+0000 [OK] Memory 7%&#x27;</span>
-2026-12-09 06:23:13+0000 [OK] Memory 7%
-<span class="tr">$ &#x27;[&#x27; OK = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; OK = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:31+0000 [OK] Memory 8%&#x27;</span>
 <span class="tr">$ check_disk</span>
 <span class="tr">$ for path in $DISK_PATHS</span>
 ++ df -P /
 ++ awk &#x27;NR==2 {print $5}&#x27;
+2026-12-09 06:55:31+0000 [OK] Disk / 1%
 ++ tr -d %
-<span class="tr">$ used=1</span>
-<span class="tr">$ &#x27;[&#x27; -z 1 &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; 1 -ge 90 &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; 1 -ge 80 &#x27;]&#x27;</span>
 <span class="tr">$ log OK &#x27;Disk / 1%&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:13+0000 [OK] Disk / 1%&#x27;</span>
-2026-12-09 06:23:13+0000 [OK] Disk / 1%
-<span class="tr">$ &#x27;[&#x27; OK = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; OK = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:31+0000 [OK] Disk / 1%&#x27;</span>
 <span class="tr">$ check_nginx</span>
 <span class="tr">$ pgrep -x nginx</span>
+2026-12-09 06:55:31+0000 [OK] NGINX is running
 <span class="tr">$ log OK &#x27;NGINX is running&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:13+0000 [OK] NGINX is running&#x27;</span>
-2026-12-09 06:23:13+0000 [OK] NGINX is running
-<span class="tr">$ &#x27;[&#x27; OK = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; OK = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:31+0000 [OK] NGINX is running&#x27;</span>
+2026-12-09 06:55:31+0000 [OK] Port 80 is listening
 <span class="tr">$ check_port 80</span>
 <span class="tr">$ ss -ltn</span>
 <span class="tr">$ grep -q &#x27;:80 &#x27;</span>
 <span class="tr">$ log OK &#x27;Port 80 is listening&#x27;</span>
+2026-12-09 06:55:31+0000 [OK] Port 443 is listening
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:13+0000 [OK] Port 80 is listening&#x27;</span>
-2026-12-09 06:23:13+0000 [OK] Port 80 is listening
-<span class="tr">$ &#x27;[&#x27; OK = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; OK = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:31+0000 [OK] Port 80 is listening&#x27;</span>
 <span class="tr">$ check_port 443</span>
 <span class="tr">$ ss -ltn</span>
 <span class="tr">$ grep -q &#x27;:443 &#x27;</span>
 <span class="tr">$ log OK &#x27;Port 443 is listening&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:13+0000 [OK] Port 443 is listening&#x27;</span>
-2026-12-09 06:23:13+0000 [OK] Port 443 is listening
-<span class="tr">$ &#x27;[&#x27; OK = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; OK = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:31+0000 [OK] Port 443 is listening&#x27;</span>
+2026-12-09 06:55:31+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
 <span class="tr">$ check_backend</span>
 ++ curl -s -o /dev/null -w &#x27;%{http_code}&#x27; --max-time 5 http://127.0.0.1:5000/health
-<span class="tr">$ code=200</span>
-<span class="tr">$ &#x27;[&#x27; 200 = 200 &#x27;]&#x27;</span>
 <span class="tr">$ log OK &#x27;Backend http://127.0.0.1:5000/health returned 200&#x27;</span>
+2026-12-09 06:55:31+0000 [INFO] summary: critical=0 warnings=0
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:13+0000 [OK] Backend http://127.0.0.1:5000/health returned 200&#x27;</span>
-2026-12-09 06:23:13+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
-<span class="tr">$ &#x27;[&#x27; OK = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; OK = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:31+0000 [OK] Backend http://127.0.0.1:5000/health returned 200&#x27;</span>
 <span class="tr">$ log INFO &#x27;summary: critical=0 warnings=0&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:13+0000 [INFO] summary: critical=0 warnings=0&#x27;</span>
-2026-12-09 06:23:13+0000 [INFO] summary: critical=0 warnings=0
-<span class="tr">$ &#x27;[&#x27; INFO = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; INFO = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
-<span class="tr">$ &#x27;[&#x27; 0 -gt 0 &#x27;]&#x27;</span>
-<span class="tr">$ exit 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:31+0000 [INFO] summary: critical=0 warnings=0&#x27;</span>
 </pre></div></div></div><div class="st"><div class="sn">22</div><div class="sb"><div class="why">Stop NGINX on purpose: the script must report CRIT and exit 1 (then NGINX is started again)</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 1</span></div><pre><span class="pr">$ systemctl stop nginx; server-health.sh /var/log/server-health.log; code=$?; systemctl start nginx; exit $code</span>
 <span class="tr">$ systemctl stop nginx</span>
 <span class="tr">$ server-health.sh /var/log/server-health.log</span>
-<span class="tr">$ CPU_WARN=80</span>
-<span class="tr">$ MEM_WARN=80</span>
-<span class="tr">$ DISK_WARN=80</span>
-<span class="tr">$ DISK_CRIT=90</span>
-<span class="tr">$ DISK_PATHS=/</span>
-<span class="tr">$ BACKEND_URL=http://127.0.0.1:5000/health</span>
-<span class="tr">$ LOG=/var/log/server-health.log</span>
-<span class="tr">$ &#x27;[&#x27; 1 -ne 1 &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; -z /var/log/server-health.log &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; -d /var/log/server-health.log &#x27;]&#x27;</span>
 <span class="tr">$ touch /var/log/server-health.log</span>
 <span class="tr">$ for value in $CPU_WARN $MEM_WARN $DISK_WARN $DISK_CRIT</span>
 <span class="tr">$ case $value in</span>
 <span class="tr">$ for value in $CPU_WARN $MEM_WARN $DISK_WARN $DISK_CRIT</span>
 <span class="tr">$ case $value in</span>
 <span class="tr">$ for value in $CPU_WARN $MEM_WARN $DISK_WARN $DISK_CRIT</span>
+2026-12-09 06:55:31+0000 [INFO] ---- health check on Fiftyfive ----
 <span class="tr">$ case $value in</span>
 <span class="tr">$ for value in $CPU_WARN $MEM_WARN $DISK_WARN $DISK_CRIT</span>
 <span class="tr">$ case $value in</span>
-<span class="tr">$ CRITICAL=0</span>
-<span class="tr">$ WARNINGS=0</span>
 ++ hostname
 <span class="tr">$ log INFO &#x27;---- health check on Fiftyfive ----&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:13+0000 [INFO] ---- health check on Fiftyfive ----&#x27;</span>
-2026-12-09 06:23:13+0000 [INFO] ---- health check on Fiftyfive ----
-<span class="tr">$ &#x27;[&#x27; INFO = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; INFO = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:31+0000 [INFO] ---- health check on Fiftyfive ----&#x27;</span>
 <span class="tr">$ check_cpu</span>
 ++ vmstat 1 2
 ++ tail -1
 ++ awk &#x27;{print $15}&#x27;
-<span class="tr">$ idle=100</span>
-<span class="tr">$ used=0</span>
-<span class="tr">$ &#x27;[&#x27; 0 -ge 80 &#x27;]&#x27;</span>
 <span class="tr">$ log OK &#x27;CPU 0%&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:14+0000 [OK] CPU 0%&#x27;</span>
-2026-12-09 06:23:14+0000 [OK] CPU 0%
-<span class="tr">$ &#x27;[&#x27; OK = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; OK = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:32+0000 [OK] CPU 0%&#x27;</span>
+2026-12-09 06:55:32+0000 [OK] CPU 0%
 <span class="tr">$ check_memory</span>
 ++ free
 ++ awk &#x27;/^Mem:/ {printf &quot;%d&quot;, ($2 - $7) * 100 / $2}&#x27;
-<span class="tr">$ used=7</span>
-<span class="tr">$ &#x27;[&#x27; 7 -ge 80 &#x27;]&#x27;</span>
-<span class="tr">$ log OK &#x27;Memory 7%&#x27;</span>
+<span class="tr">$ log OK &#x27;Memory 8%&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
+2026-12-09 06:55:32+0000 [OK] Memory 8%
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:14+0000 [OK] Memory 7%&#x27;</span>
-2026-12-09 06:23:14+0000 [OK] Memory 7%
-<span class="tr">$ &#x27;[&#x27; OK = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; OK = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:32+0000 [OK] Memory 8%&#x27;</span>
 <span class="tr">$ check_disk</span>
 <span class="tr">$ for path in $DISK_PATHS</span>
 ++ df -P /
+2026-12-09 06:55:32+0000 [OK] Disk / 1%
 ++ awk &#x27;NR==2 {print $5}&#x27;
 ++ tr -d %
-<span class="tr">$ used=1</span>
-<span class="tr">$ &#x27;[&#x27; -z 1 &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; 1 -ge 90 &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; 1 -ge 80 &#x27;]&#x27;</span>
 <span class="tr">$ log OK &#x27;Disk / 1%&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:14+0000 [OK] Disk / 1%&#x27;</span>
-2026-12-09 06:23:14+0000 [OK] Disk / 1%
-<span class="tr">$ &#x27;[&#x27; OK = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; OK = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:32+0000 [OK] Disk / 1%&#x27;</span>
+2026-12-09 06:55:32+0000 [CRIT] NGINX is NOT running
 <span class="tr">$ check_nginx</span>
 <span class="tr">$ pgrep -x nginx</span>
 <span class="tr">$ log CRIT &#x27;NGINX is NOT running&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:14+0000 [CRIT] NGINX is NOT running&#x27;</span>
-2026-12-09 06:23:14+0000 [CRIT] NGINX is NOT running
-<span class="tr">$ &#x27;[&#x27; CRIT = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; CRIT = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ CRITICAL=1</span>
-<span class="tr">$ return 0</span>
+2026-12-09 06:55:32+0000 [CRIT] Port 80 is NOT listening
+<span class="tr">$ echo &#x27;2026-12-09 06:55:32+0000 [CRIT] NGINX is NOT running&#x27;</span>
 <span class="tr">$ check_port 80</span>
 <span class="tr">$ ss -ltn</span>
+2026-12-09 06:55:32+0000 [CRIT] Port 443 is NOT listening
 <span class="tr">$ grep -q &#x27;:80 &#x27;</span>
 <span class="tr">$ log CRIT &#x27;Port 80 is NOT listening&#x27;</span>
-<span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:14+0000 [CRIT] Port 80 is NOT listening&#x27;</span>
-2026-12-09 06:23:14+0000 [CRIT] Port 80 is NOT listening
-<span class="tr">$ &#x27;[&#x27; CRIT = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; CRIT = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ CRITICAL=2</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ tee -a /var/log/server-health.log</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:32+0000 [CRIT] Port 80 is NOT listening&#x27;</span>
 <span class="tr">$ check_port 443</span>
 <span class="tr">$ ss -ltn</span>
 <span class="tr">$ grep -q &#x27;:443 &#x27;</span>
+2026-12-09 06:55:32+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
 <span class="tr">$ log CRIT &#x27;Port 443 is NOT listening&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:14+0000 [CRIT] Port 443 is NOT listening&#x27;</span>
-2026-12-09 06:23:14+0000 [CRIT] Port 443 is NOT listening
-<span class="tr">$ &#x27;[&#x27; CRIT = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; CRIT = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ CRITICAL=3</span>
-<span class="tr">$ return 0</span>
+2026-12-09 06:55:32+0000 [INFO] summary: critical=3 warnings=0
+<span class="tr">$ echo &#x27;2026-12-09 06:55:32+0000 [CRIT] Port 443 is NOT listening&#x27;</span>
 <span class="tr">$ check_backend</span>
 ++ curl -s -o /dev/null -w &#x27;%{http_code}&#x27; --max-time 5 http://127.0.0.1:5000/health
-<span class="tr">$ code=200</span>
-<span class="tr">$ &#x27;[&#x27; 200 = 200 &#x27;]&#x27;</span>
 <span class="tr">$ log OK &#x27;Backend http://127.0.0.1:5000/health returned 200&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:14+0000 [OK] Backend http://127.0.0.1:5000/health returned 200&#x27;</span>
-2026-12-09 06:23:14+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
-<span class="tr">$ &#x27;[&#x27; OK = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; OK = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:32+0000 [OK] Backend http://127.0.0.1:5000/health returned 200&#x27;</span>
 <span class="tr">$ log INFO &#x27;summary: critical=3 warnings=0&#x27;</span>
 <span class="tr">$ tee -a /var/log/server-health.log</span>
 ++ date &#x27;+%F %T%z&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:14+0000 [INFO] summary: critical=3 warnings=0&#x27;</span>
-2026-12-09 06:23:14+0000 [INFO] summary: critical=3 warnings=0
-<span class="tr">$ &#x27;[&#x27; INFO = WARN &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; INFO = CRIT &#x27;]&#x27;</span>
-<span class="tr">$ return 0</span>
-<span class="tr">$ &#x27;[&#x27; 3 -gt 0 &#x27;]&#x27;</span>
-<span class="tr">$ exit 1</span>
-<span class="tr">$ code=1</span>
+<span class="tr">$ echo &#x27;2026-12-09 06:55:32+0000 [INFO] summary: critical=3 warnings=0&#x27;</span>
 <span class="tr">$ systemctl start nginx</span>
-<span class="tr">$ exit 1</span>
 </pre></div></div></div><h3>ASSIGNMENT 1 (Linux): scheduled backup and restore</h3><div class="st"><div class="sn">23</div><div class="sb"><div class="why">Make a new timestamped backup of /opt/company-app</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ backup-script.sh</span>
 <span class="tr">$ umask 077</span>
-<span class="tr">$ SOURCE=/opt/company-app</span>
-<span class="tr">$ BACKUPS=/opt/company-app/backups</span>
-<span class="tr">$ KEEP=7</span>
-<span class="tr">$ &#x27;[&#x27; -d /opt/company-app &#x27;]&#x27;</span>
 <span class="tr">$ mkdir -p /opt/company-app/backups</span>
 ++ date +%Y-%m-%d_%H%M%S
-<span class="tr">$ FILE=/opt/company-app/backups/company-app_2026-12-09_062314.tar.gz</span>
-<span class="tr">$ &#x27;[&#x27; -e /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz &#x27;]&#x27;</span>
 ++ basename /opt/company-app/backups
-<span class="tr">$ tar --acls --exclude=./backups -czf /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz.partial -C /opt/company-app .</span>
-<span class="tr">$ code=0</span>
-<span class="tr">$ &#x27;[&#x27; 0 -gt 1 &#x27;]&#x27;</span>
-<span class="tr">$ tar -tzf /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz.partial</span>
-<span class="tr">$ mv /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz.partial /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz</span>
+<span class="tr">$ tar --acls --exclude=./backups -czf /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz.partial -C /opt/company-app .</span>
+<span class="tr">$ tar -tzf /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz.partial</span>
+<span class="tr">$ mv /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz.partial /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz</span>
 <span class="tr">$ cd /opt/company-app/backups</span>
-++ basename /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz
-<span class="tr">$ sha256sum company-app_2026-12-09_062314.tar.gz</span>
-++ basename /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz
+++ basename /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz
+<span class="tr">$ sha256sum company-app_2026-12-09_065532.tar.gz</span>
+++ basename /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz
 ++ date &#x27;+%F %T&#x27;
-++ du -h /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz
+++ du -h /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz
 ++ cut -f1
-<span class="tr">$ echo &#x27;2026-12-09 06:23:15 backup created: /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz (4.0K)&#x27;</span>
-2026-12-09 06:23:15 backup created: /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz (4.0K)
-++ ls -1 /opt/company-app/backups/company-app_2026-12-09_061255.tar.gz /opt/company-app/backups/company-app_2026-12-09_061429.tar.gz /opt/company-app/backups/company-app_2026-12-09_061453.tar.gz /opt/company-app/backups/company-app_2026-12-09_061844.tar.gz /opt/company-app/backups/company-app_2026-12-09_061910.tar.gz /opt/company-app/backups/company-app_2026-12-09_062133.tar.gz /opt/company-app/backups/company-app_2026-12-09_062200.tar.gz /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz
+2026-12-09 06:55:32 backup created: /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz (4.0K)
+<span class="tr">$ echo &#x27;2026-12-09 06:55:32 backup created: /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz (4.0K)&#x27;</span>
+++ ls -1 /opt/company-app/backups/company-app_2026-12-09_062133.tar.gz /opt/company-app/backups/company-app_2026-12-09_062200.tar.gz /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz /opt/company-app/backups/company-app_2026-12-09_062341.tar.gz /opt/company-app/backups/company-app_2026-12-09_063306.tar.gz /opt/company-app/backups/company-app_2026-12-09_063423.tar.gz /opt/company-app/backups/company-app_2026-12-09_063551.tar.gz /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz
 ++ sort -r
 ++ tail -n +8
 <span class="tr">$ for old in $(ls -1 &quot;$BACKUPS&quot;/company-app_*.tar.gz | sort -r | tail -n +$((KEEP + 1)))</span>
-<span class="tr">$ rm -f /opt/company-app/backups/company-app_2026-12-09_061255.tar.gz /opt/company-app/backups/company-app_2026-12-09_061255.tar.gz.sha256</span>
+<span class="tr">$ rm -f /opt/company-app/backups/company-app_2026-12-09_062133.tar.gz /opt/company-app/backups/company-app_2026-12-09_062133.tar.gz.sha256</span>
+2026-12-09 06:55:32 removed old backup: /opt/company-app/backups/company-app_2026-12-09_062133.tar.gz
 ++ date &#x27;+%F %T&#x27;
-<span class="tr">$ echo &#x27;2026-12-09 06:23:15 removed old backup: /opt/company-app/backups/company-app_2026-12-09_061255.tar.gz&#x27;</span>
-2026-12-09 06:23:15 removed old backup: /opt/company-app/backups/company-app_2026-12-09_061255.tar.gz
+<span class="tr">$ echo &#x27;2026-12-09 06:55:32 removed old backup: /opt/company-app/backups/company-app_2026-12-09_062133.tar.gz&#x27;</span>
 </pre></div></div></div><div class="st"><div class="sn">24</div><div class="sb"><div class="why">Restore the newest backup into a new folder and compare it with the live app</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ dir=$(mktemp -d); archive=$(ls -1 /opt/company-app/backups/company-app_*.tar.gz | tail -1); ./linux/restore.sh $archive $dir &amp;&amp; diff -r /opt/company-app/app $dir/app &amp;&amp; echo &#x27;restore matches the live app&#x27;; code=$?; rm -rf $dir; exit $code</span>
 ++ mktemp -d
-<span class="tr">$ dir=/tmp/tmp.sIHhVcEwRG</span>
-++ ls -1 /opt/company-app/backups/company-app_2026-12-09_061429.tar.gz /opt/company-app/backups/company-app_2026-12-09_061453.tar.gz /opt/company-app/backups/company-app_2026-12-09_061844.tar.gz /opt/company-app/backups/company-app_2026-12-09_061910.tar.gz /opt/company-app/backups/company-app_2026-12-09_062133.tar.gz /opt/company-app/backups/company-app_2026-12-09_062200.tar.gz /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz
+++ ls -1 /opt/company-app/backups/company-app_2026-12-09_062200.tar.gz /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz /opt/company-app/backups/company-app_2026-12-09_062341.tar.gz /opt/company-app/backups/company-app_2026-12-09_063306.tar.gz /opt/company-app/backups/company-app_2026-12-09_063423.tar.gz /opt/company-app/backups/company-app_2026-12-09_063551.tar.gz /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz
 ++ tail -1
-<span class="tr">$ archive=/opt/company-app/backups/company-app_2026-12-09_062314.tar.gz</span>
-<span class="tr">$ ./linux/restore.sh /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz /tmp/tmp.sIHhVcEwRG</span>
-<span class="tr">$ &#x27;[&#x27; 2 -ne 2 &#x27;]&#x27;</span>
-<span class="tr">$ ARCHIVE=/opt/company-app/backups/company-app_2026-12-09_062314.tar.gz</span>
-<span class="tr">$ TARGET=/tmp/tmp.sIHhVcEwRG</span>
-<span class="tr">$ &#x27;[&#x27; -f /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz &#x27;]&#x27;</span>
-<span class="tr">$ &#x27;[&#x27; -d /tmp/tmp.sIHhVcEwRG &#x27;]&#x27;</span>
-++ ls -A /tmp/tmp.sIHhVcEwRG
-<span class="tr">$ &#x27;[&#x27; -n &#x27;&#x27; &#x27;]&#x27;</span>
-++ dirname /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz
+<span class="tr">$ ./linux/restore.sh /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz /tmp/tmp.et31RUjbnD</span>
+++ ls -A /tmp/tmp.et31RUjbnD
+++ dirname /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz
 <span class="tr">$ cd /opt/company-app/backups</span>
-++ basename /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz
-<span class="tr">$ sha256sum -c company-app_2026-12-09_062314.tar.gz.sha256</span>
-company-app_2026-12-09_062314.tar.gz: OK
-<span class="tr">$ mkdir -p /tmp/tmp.sIHhVcEwRG</span>
-<span class="tr">$ tar --acls -xzpf /opt/company-app/backups/company-app_2026-12-09_062314.tar.gz -C /tmp/tmp.sIHhVcEwRG</span>
-<span class="tr">$ echo &#x27;Restored to /tmp/tmp.sIHhVcEwRG. Check it, then copy what you need into the live folder.&#x27;</span>
-Restored to /tmp/tmp.sIHhVcEwRG. Check it, then copy what you need into the live folder.
-<span class="tr">$ diff -r /opt/company-app/app /tmp/tmp.sIHhVcEwRG/app</span>
+++ basename /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz
+<span class="tr">$ sha256sum -c company-app_2026-12-09_065532.tar.gz.sha256</span>
+company-app_2026-12-09_065532.tar.gz: OK
+<span class="tr">$ mkdir -p /tmp/tmp.et31RUjbnD</span>
+<span class="tr">$ tar --acls -xzpf /opt/company-app/backups/company-app_2026-12-09_065532.tar.gz -C /tmp/tmp.et31RUjbnD</span>
+<span class="tr">$ echo &#x27;Restored to /tmp/tmp.et31RUjbnD. Check it, then copy what you need into the live folder.&#x27;</span>
+Restored to /tmp/tmp.et31RUjbnD. Check it, then copy what you need into the live folder.
+<span class="tr">$ diff -r /opt/company-app/app /tmp/tmp.et31RUjbnD/app</span>
 <span class="tr">$ echo &#x27;restore matches the live app&#x27;</span>
-<span class="tr">$ code=0</span>
 restore matches the live app
-<span class="tr">$ rm -rf /tmp/tmp.sIHhVcEwRG</span>
-<span class="tr">$ exit 0</span>
+<span class="tr">$ rm -rf /tmp/tmp.et31RUjbnD</span>
 </pre></div></div></div><h3>ASSIGNMENT 3 (Networking): the firewall fault on this same app</h3><div class="st"><div class="sn">25</div><div class="sb"><div class="why">Break port 80/443 with a firewall rule, find it with tcpdump and iptables, fix it, retest</div><div class="term"><div class="bar"><span>terminal</span><span class="badge ok">exit 0</span></div><pre><span class="pr">$ ./networking/reproduce-firewall-fault.sh</span>
-<span class="tr">$ &#x27;[&#x27; 0 -eq 0 &#x27;]&#x27;</span>
-<span class="tr">$ SERVER=10.200.0.1</span>
-<span class="tr">$ NAME=app.company.local</span>
-<span class="tr">$ RULE=&#x27;INPUT -i vsrv -p tcp -m multiport --dports 80,443 -j DROP&#x27;</span>
-<span class="tr">$ failed=0</span>
 <span class="tr">$ trap cleanup EXIT</span>
 <span class="tr">$ cleanup</span>
 <span class="tr">$ iptables -D INPUT -i vsrv -p tcp -m multiport --dports 80,443 -j DROP</span>
@@ -796,109 +609,100 @@ restore matches the live app
 <span class="tr">$ mkdir -p /etc/netns/client</span>
 <span class="tr">$ echo &#x27;10.200.0.1 app.company.local&#x27;</span>
 <span class="tr">$ echo &#x27;### 1. Everything works&#x27;</span>
-<span class="tr">$ ip -br addr show vsrv</span>
 ### 1. Everything works
-vsrv@if21        UP             10.200.0.1/24 fe80::9c:10ff:fe8a:96f3/64 
+<span class="tr">$ ip -br addr show vsrv</span>
+vsrv@if3         UP             10.200.0.1/24 fe80::9c:10ff:fe8a:96f3/64 
 <span class="tr">$ ss -ltnp</span>
 <span class="tr">$ grep -E &#x27;:(80|443|3000|5000) &#x27;</span>
-LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:((&quot;python3&quot;,pid=811,fd=3))                                                                                                                                                                                                                                                                                  
-LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:((&quot;python3&quot;,pid=195,fd=3))                                                                                                                                                                                                                                                                                  
-LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:((&quot;nginx&quot;,pid=942,fd=7),(&quot;nginx&quot;,pid=941,fd=7),(&quot;nginx&quot;,pid=940,fd=7),(&quot;nginx&quot;,pid=939,fd=7),(&quot;nginx&quot;,pid=938,fd=7),(&quot;nginx&quot;,pid=937,fd=7),(&quot;nginx&quot;,pid=936,fd=7),(&quot;nginx&quot;,pid=935,fd=7),(&quot;nginx&quot;,pid=933,fd=7),(&quot;nginx&quot;,pid=932,fd=7),(&quot;nginx&quot;,pid=931,fd=7),(&quot;nginx&quot;,pid=930,fd=7),(&quot;nginx&quot;,pid=929,fd=7))
-LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:((&quot;nginx&quot;,pid=942,fd=8),(&quot;nginx&quot;,pid=941,fd=8),(&quot;nginx&quot;,pid=940,fd=8),(&quot;nginx&quot;,pid=939,fd=8),(&quot;nginx&quot;,pid=938,fd=8),(&quot;nginx&quot;,pid=937,fd=8),(&quot;nginx&quot;,pid=936,fd=8),(&quot;nginx&quot;,pid=935,fd=8),(&quot;nginx&quot;,pid=933,fd=8),(&quot;nginx&quot;,pid=932,fd=8),(&quot;nginx&quot;,pid=931,fd=8),(&quot;nginx&quot;,pid=930,fd=8),(&quot;nginx&quot;,pid=929,fd=8))
+LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:((&quot;nginx&quot;,pid=927,fd=8),(&quot;nginx&quot;,pid=926,fd=8),(&quot;nginx&quot;,pid=924,fd=8),(&quot;nginx&quot;,pid=923,fd=8),(&quot;nginx&quot;,pid=921,fd=8),(&quot;nginx&quot;,pid=920,fd=8),(&quot;nginx&quot;,pid=919,fd=8),(&quot;nginx&quot;,pid=917,fd=8),(&quot;nginx&quot;,pid=916,fd=8),(&quot;nginx&quot;,pid=915,fd=8),(&quot;nginx&quot;,pid=914,fd=8),(&quot;nginx&quot;,pid=913,fd=8),(&quot;nginx&quot;,pid=912,fd=8))
+LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:((&quot;nginx&quot;,pid=927,fd=7),(&quot;nginx&quot;,pid=926,fd=7),(&quot;nginx&quot;,pid=924,fd=7),(&quot;nginx&quot;,pid=923,fd=7),(&quot;nginx&quot;,pid=921,fd=7),(&quot;nginx&quot;,pid=920,fd=7),(&quot;nginx&quot;,pid=919,fd=7),(&quot;nginx&quot;,pid=917,fd=7),(&quot;nginx&quot;,pid=916,fd=7),(&quot;nginx&quot;,pid=915,fd=7),(&quot;nginx&quot;,pid=914,fd=7),(&quot;nginx&quot;,pid=913,fd=7),(&quot;nginx&quot;,pid=912,fd=7))
+LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:((&quot;python3&quot;,pid=790,fd=3))                                                                                                                                                                                                                                                                                  
+LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:((&quot;python3&quot;,pid=173,fd=3))                                                                                                                                                                                                                                                                                  
 ++ curl -sk --noproxy &#x27;*&#x27; --max-time 3 -o /dev/null -w &#x27;%{http_code}&#x27; https://localhost/
 <span class="tr">$ expect &#x27;server: local HTTPS&#x27; 200 200</span>
-<span class="tr">$ &#x27;[&#x27; 200 = 200 &#x27;]&#x27;</span>
+PASS  server: local HTTPS (got 200)
 <span class="tr">$ echo &#x27;PASS  server: local HTTPS (got 200)&#x27;</span>
 ++ client_code https://10.200.0.1/
 ++ ip netns exec client curl -sk --noproxy &#x27;*&#x27; --max-time 3 -o /dev/null -w &#x27;%{http_code}&#x27; https://10.200.0.1/
 <span class="tr">$ expect &#x27;client: by IP&#x27; 200 200</span>
-<span class="tr">$ &#x27;[&#x27; 200 = 200 &#x27;]&#x27;</span>
-PASS  server: local HTTPS (got 200)
 <span class="tr">$ echo &#x27;PASS  client: by IP (got 200)&#x27;</span>
 PASS  client: by IP (got 200)
 ++ client_code https://app.company.local/
 ++ ip netns exec client curl -sk --noproxy &#x27;*&#x27; --max-time 3 -o /dev/null -w &#x27;%{http_code}&#x27; https://app.company.local/
 <span class="tr">$ expect &#x27;client: by name&#x27; 200 200</span>
-<span class="tr">$ &#x27;[&#x27; 200 = 200 &#x27;]&#x27;</span>
 <span class="tr">$ echo &#x27;PASS  client: by name (got 200)&#x27;</span>
 PASS  client: by name (got 200)
 <span class="tr">$ echo</span>
-
 <span class="tr">$ echo &#x27;### 2. Break it: the firewall drops ports 80 and 443 (SSH on 22 is not touched)&#x27;</span>
-### 2. Break it: the firewall drops ports 80 and 443 (SSH on 22 is not touched)
 <span class="tr">$ iptables -I INPUT -i vsrv -p tcp -m multiport --dports 80,443 -j DROP</span>
+
+### 2. Break it: the firewall drops ports 80 and 443 (SSH on 22 is not touched)
 ++ client_code https://10.200.0.1/
 ++ ip netns exec client curl -sk --noproxy &#x27;*&#x27; --max-time 3 -o /dev/null -w &#x27;%{http_code}&#x27; https://10.200.0.1/
 <span class="tr">$ expect &#x27;client: by IP&#x27; 000 000</span>
-<span class="tr">$ &#x27;[&#x27; 000 = 000 &#x27;]&#x27;</span>
-<span class="tr">$ echo &#x27;PASS  client: by IP (got 000)&#x27;</span>
 PASS  client: by IP (got 000)
+<span class="tr">$ echo &#x27;PASS  client: by IP (got 000)&#x27;</span>
 ++ client_code https://app.company.local/
 ++ ip netns exec client curl -sk --noproxy &#x27;*&#x27; --max-time 3 -o /dev/null -w &#x27;%{http_code}&#x27; https://app.company.local/
 <span class="tr">$ expect &#x27;client: by name&#x27; 000 000</span>
-<span class="tr">$ &#x27;[&#x27; 000 = 000 &#x27;]&#x27;</span>
-<span class="tr">$ echo &#x27;PASS  client: by name (got 000)&#x27;</span>
 PASS  client: by name (got 000)
-<span class="tr">$ echo</span>
+<span class="tr">$ echo &#x27;PASS  client: by name (got 000)&#x27;</span>
 
-<span class="tr">$ echo &#x27;### 3. Find it with tcpdump: a SYN arrives but no SYN-ACK goes back&#x27;</span>
 ### 3. Find it with tcpdump: a SYN arrives but no SYN-ACK goes back
-<span class="tr">$ sleep 1</span>
+<span class="tr">$ echo</span>
+<span class="tr">$ echo &#x27;### 3. Find it with tcpdump: a SYN arrives but no SYN-ACK goes back&#x27;</span>
 <span class="tr">$ timeout 5 tcpdump -ni vsrv -c 6 &#x27;tcp port 443&#x27;</span>
+<span class="tr">$ sleep 1</span>
 <span class="tr">$ client_code https://10.200.0.1/</span>
 <span class="tr">$ ip netns exec client curl -sk --noproxy &#x27;*&#x27; --max-time 3 -o /dev/null -w &#x27;%{http_code}&#x27; https://10.200.0.1/</span>
 <span class="tr">$ wait</span>
 <span class="tr">$ cat /tmp/capture.txt</span>
 tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
 listening on vsrv, link-type EN10MB (Ethernet), snapshot length 262144 bytes
-06:23:22.893213 IP 10.200.0.2.33296 &gt; 10.200.0.1.443: Flags [S], seq 1187391844, win 64240, options [mss 1460,sackOK,TS val 403761215 ecr 0,nop,wscale 10], length 0
-06:23:23.917580 IP 10.200.0.2.33296 &gt; 10.200.0.1.443: Flags [S], seq 1187391844, win 64240, options [mss 1460,sackOK,TS val 403762240 ecr 0,nop,wscale 10], length 0
-06:23:24.941528 IP 10.200.0.2.33296 &gt; 10.200.0.1.443: Flags [S], seq 1187391844, win 64240, options [mss 1460,sackOK,TS val 403763264 ecr 0,nop,wscale 10], length 0
+06:55:39.957915 IP 10.200.0.2.57270 &gt; 10.200.0.1.443: Flags [S], seq 3104867639, win 64240, options [mss 1460,sackOK,TS val 657365108 ecr 0,nop,wscale 10], length 0
+06:55:40.973575 IP 10.200.0.2.57270 &gt; 10.200.0.1.443: Flags [S], seq 3104867639, win 64240, options [mss 1460,sackOK,TS val 657366124 ecr 0,nop,wscale 10], length 0
+06:55:41.997767 IP 10.200.0.2.57270 &gt; 10.200.0.1.443: Flags [S], seq 3104867639, win 64240, options [mss 1460,sackOK,TS val 657367148 ecr 0,nop,wscale 10], length 0
 
 3 packets captured
 3 packets received by filter
 0 packets dropped by kernel
 <span class="tr">$ grep -q &#x27;Flags \[S\]&#x27; /tmp/capture.txt</span>
 <span class="tr">$ grep -q &#x27;Flags \[S\.\]&#x27; /tmp/capture.txt</span>
-<span class="tr">$ echo &#x27;PASS  SYN seen, no SYN-ACK: the packets arrive, the server drops them&#x27;</span>
 PASS  SYN seen, no SYN-ACK: the packets arrive, the server drops them
+<span class="tr">$ echo &#x27;PASS  SYN seen, no SYN-ACK: the packets arrive, the server drops them&#x27;</span>
 <span class="tr">$ rm -f /tmp/capture.txt</span>
 <span class="tr">$ echo</span>
+
 <span class="tr">$ echo &#x27;### 4. Find the rule: its packet counter goes up&#x27;</span>
-
 <span class="tr">$ iptables -L INPUT -n -v</span>
-### 4. Find the rule: its packet counter goes up
 <span class="tr">$ grep -E &#x27;Chain|DROP&#x27;</span>
-Chain INPUT (policy ACCEPT 2514 packets, 385K bytes)
+### 4. Find the rule: its packet counter goes up
+Chain INPUT (policy ACCEPT 0 packets, 0 bytes)
     9   540 DROP       6    --  vsrv   *       0.0.0.0/0            0.0.0.0/0            multiport dports 80,443
-<span class="tr">$ echo</span>
 
-<span class="tr">$ echo &#x27;### 5. Fix it: delete the rule&#x27;</span>
 ### 5. Fix it: delete the rule
+<span class="tr">$ echo</span>
+<span class="tr">$ echo &#x27;### 5. Fix it: delete the rule&#x27;</span>
 <span class="tr">$ iptables -D INPUT -i vsrv -p tcp -m multiport --dports 80,443 -j DROP</span>
 ++ client_code https://10.200.0.1/
 ++ ip netns exec client curl -sk --noproxy &#x27;*&#x27; --max-time 3 -o /dev/null -w &#x27;%{http_code}&#x27; https://10.200.0.1/
 <span class="tr">$ expect &#x27;client: by IP&#x27; 200 200</span>
-<span class="tr">$ &#x27;[&#x27; 200 = 200 &#x27;]&#x27;</span>
-<span class="tr">$ echo &#x27;PASS  client: by IP (got 200)&#x27;</span>
 PASS  client: by IP (got 200)
+<span class="tr">$ echo &#x27;PASS  client: by IP (got 200)&#x27;</span>
 ++ client_code https://app.company.local/
 ++ ip netns exec client curl -sk --noproxy &#x27;*&#x27; --max-time 3 -o /dev/null -w &#x27;%{http_code}&#x27; https://app.company.local/
 <span class="tr">$ expect &#x27;client: by name&#x27; 200 200</span>
-<span class="tr">$ &#x27;[&#x27; 200 = 200 &#x27;]&#x27;</span>
-<span class="tr">$ echo &#x27;PASS  client: by name (got 200)&#x27;</span>
 PASS  client: by name (got 200)
+<span class="tr">$ echo &#x27;PASS  client: by name (got 200)&#x27;</span>
 ++ client_code https://app.company.local/api/hello
 ++ ip netns exec client curl -sk --noproxy &#x27;*&#x27; --max-time 3 -o /dev/null -w &#x27;%{http_code}&#x27; https://app.company.local/api/hello
-<span class="tr">$ expect &#x27;client: /api/hello&#x27; 200 200</span>
-<span class="tr">$ &#x27;[&#x27; 200 = 200 &#x27;]&#x27;</span>
-<span class="tr">$ echo &#x27;PASS  client: /api/hello (got 200)&#x27;</span>
 PASS  client: /api/hello (got 200)
+<span class="tr">$ expect &#x27;client: /api/hello&#x27; 200 200</span>
+<span class="tr">$ echo &#x27;PASS  client: /api/hello (got 200)&#x27;</span>
 <span class="tr">$ echo</span>
 
-<span class="tr">$ &#x27;[&#x27; 0 -eq 1 &#x27;]&#x27;</span>
-<span class="tr">$ echo &#x27;Networking lab: all checks passed&#x27;</span>
 Networking lab: all checks passed
+<span class="tr">$ echo &#x27;Networking lab: all checks passed&#x27;</span>
 <span class="tr">$ cleanup</span>
 <span class="tr">$ iptables -D INPUT -i vsrv -p tcp -m multiport --dports 80,443 -j DROP</span>
 <span class="tr">$ ip netns del client</span>
