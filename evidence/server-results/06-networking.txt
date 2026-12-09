@@ -1,10 +1,12 @@
+### ASSIGNMENT 3 (Networking): the firewall fault on this same app
+
 $ ./networking/reproduce-firewall-fault.sh
 ### 1. Everything works
-vsrv@if11        UP             10.200.0.1/24 fe80::9c:10ff:fe8a:96f3/64 
-LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:(("python3",pid=1308,fd=3))                                                                                                                                                                                                                                                                                              
-LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:(("python3",pid=156,fd=3))                                                                                                                                                                                                                                                                                               
-LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=1431,fd=7),("nginx",pid=1430,fd=7),("nginx",pid=1429,fd=7),("nginx",pid=1428,fd=7),("nginx",pid=1427,fd=7),("nginx",pid=1426,fd=7),("nginx",pid=1425,fd=7),("nginx",pid=1424,fd=7),("nginx",pid=1422,fd=7),("nginx",pid=1421,fd=7),("nginx",pid=1420,fd=7),("nginx",pid=1419,fd=7),("nginx",pid=1418,fd=7))
-LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:(("nginx",pid=1431,fd=8),("nginx",pid=1430,fd=8),("nginx",pid=1429,fd=8),("nginx",pid=1428,fd=8),("nginx",pid=1427,fd=8),("nginx",pid=1426,fd=8),("nginx",pid=1425,fd=8),("nginx",pid=1424,fd=8),("nginx",pid=1422,fd=8),("nginx",pid=1421,fd=8),("nginx",pid=1420,fd=8),("nginx",pid=1419,fd=8),("nginx",pid=1418,fd=8))
+vsrv@if15        UP             10.200.0.1/24 fe80::9c:10ff:fe8a:96f3/64 
+LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:(("python3",pid=1342,fd=3))                                                                                                                                                                                                                                                                                              
+LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:(("python3",pid=161,fd=3))                                                                                                                                                                                                                                                                                               
+LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=1469,fd=7),("nginx",pid=1468,fd=7),("nginx",pid=1467,fd=7),("nginx",pid=1466,fd=7),("nginx",pid=1465,fd=7),("nginx",pid=1464,fd=7),("nginx",pid=1462,fd=7),("nginx",pid=1461,fd=7),("nginx",pid=1460,fd=7),("nginx",pid=1459,fd=7),("nginx",pid=1458,fd=7),("nginx",pid=1457,fd=7),("nginx",pid=1456,fd=7))
+LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:(("nginx",pid=1469,fd=8),("nginx",pid=1468,fd=8),("nginx",pid=1467,fd=8),("nginx",pid=1466,fd=8),("nginx",pid=1465,fd=8),("nginx",pid=1464,fd=8),("nginx",pid=1462,fd=8),("nginx",pid=1461,fd=8),("nginx",pid=1460,fd=8),("nginx",pid=1459,fd=8),("nginx",pid=1458,fd=8),("nginx",pid=1457,fd=8),("nginx",pid=1456,fd=8))
 PASS  server: local HTTPS (got 200)
 PASS  client: by IP (got 200)
 PASS  client: by name (got 200)
@@ -16,9 +18,9 @@ PASS  client: by name (got 000)
 ### 3. Find it with tcpdump: a SYN arrives but no SYN-ACK goes back
 tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
 listening on vsrv, link-type EN10MB (Ethernet), snapshot length 262144 bytes
-06:15:00.841451 IP 10.200.0.2.36672 > 10.200.0.1.443: Flags [S], seq 3960234413, win 64240, options [mss 1460,sackOK,TS val 2712757999 ecr 0,nop,wscale 10], length 0
-06:15:01.860230 IP 10.200.0.2.36672 > 10.200.0.1.443: Flags [S], seq 3960234413, win 64240, options [mss 1460,sackOK,TS val 2712759018 ecr 0,nop,wscale 10], length 0
-06:15:02.884519 IP 10.200.0.2.36672 > 10.200.0.1.443: Flags [S], seq 3960234413, win 64240, options [mss 1460,sackOK,TS val 2712760042 ecr 0,nop,wscale 10], length 0
+06:19:18.151299 IP 10.200.0.2.46506 > 10.200.0.1.443: Flags [S], seq 3708210120, win 64240, options [mss 1460,sackOK,TS val 3224713657 ecr 0,nop,wscale 10], length 0
+06:19:19.177178 IP 10.200.0.2.46506 > 10.200.0.1.443: Flags [S], seq 3708210120, win 64240, options [mss 1460,sackOK,TS val 3224714683 ecr 0,nop,wscale 10], length 0
+06:19:20.201336 IP 10.200.0.2.46506 > 10.200.0.1.443: Flags [S], seq 3708210120, win 64240, options [mss 1460,sackOK,TS val 3224715707 ecr 0,nop,wscale 10], length 0
 
 3 packets captured
 3 packets received by filter
@@ -26,7 +28,7 @@ listening on vsrv, link-type EN10MB (Ethernet), snapshot length 262144 bytes
 PASS  SYN seen, no SYN-ACK: the packets arrive, the server drops them
 
 ### 4. Find the rule: its packet counter goes up
-Chain INPUT (policy ACCEPT 1080 packets, 160K bytes)
+Chain INPUT (policy ACCEPT 1672 packets, 256K bytes)
     9   540 DROP       6    --  vsrv   *       0.0.0.0/0            0.0.0.0/0            multiport dports 80,443
 
 ### 5. Fix it: delete the rule

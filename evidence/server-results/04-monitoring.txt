@@ -1,3 +1,5 @@
+### ASSIGNMENT 2 (Bash): health check script, cron and a failure test
+
 $ install -m 755 bash/server-health.sh linux/backup-script.sh /usr/local/bin/
 exit=0
 
@@ -5,26 +7,26 @@ $ install -m 644 bash/server-health.cron /etc/cron.d/server-health && install -m
 exit=0
 
 $ server-health.sh /var/log/server-health.log
-2026-12-09 06:14:50+0000 [INFO] ---- health check on Fiftyfive ----
-2026-12-09 06:14:51+0000 [OK] CPU 0%
-2026-12-09 06:14:51+0000 [OK] Memory 7%
-2026-12-09 06:14:51+0000 [OK] Disk / 1%
-2026-12-09 06:14:51+0000 [OK] NGINX is running
-2026-12-09 06:14:51+0000 [OK] Port 80 is listening
-2026-12-09 06:14:51+0000 [OK] Port 443 is listening
-2026-12-09 06:14:51+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
-2026-12-09 06:14:51+0000 [INFO] summary: critical=0 warnings=0
+2026-12-09 06:19:08+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-09 06:19:09+0000 [OK] CPU 0%
+2026-12-09 06:19:09+0000 [OK] Memory 7%
+2026-12-09 06:19:09+0000 [OK] Disk / 1%
+2026-12-09 06:19:09+0000 [OK] NGINX is running
+2026-12-09 06:19:09+0000 [OK] Port 80 is listening
+2026-12-09 06:19:09+0000 [OK] Port 443 is listening
+2026-12-09 06:19:09+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-09 06:19:09+0000 [INFO] summary: critical=0 warnings=0
 exit=0
 
 $ systemctl stop nginx; server-health.sh /var/log/server-health.log; code=$?; systemctl start nginx; exit $code
-2026-12-09 06:14:52+0000 [INFO] ---- health check on Fiftyfive ----
-2026-12-09 06:14:53+0000 [OK] CPU 0%
-2026-12-09 06:14:53+0000 [OK] Memory 7%
-2026-12-09 06:14:53+0000 [OK] Disk / 1%
-2026-12-09 06:14:53+0000 [CRIT] NGINX is NOT running
-2026-12-09 06:14:53+0000 [CRIT] Port 80 is NOT listening
-2026-12-09 06:14:53+0000 [CRIT] Port 443 is NOT listening
-2026-12-09 06:14:53+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
-2026-12-09 06:14:53+0000 [INFO] summary: critical=3 warnings=0
+2026-12-09 06:19:09+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-09 06:19:10+0000 [OK] CPU 0%
+2026-12-09 06:19:10+0000 [OK] Memory 7%
+2026-12-09 06:19:10+0000 [OK] Disk / 1%
+2026-12-09 06:19:10+0000 [CRIT] NGINX is NOT running
+2026-12-09 06:19:10+0000 [CRIT] Port 80 is NOT listening
+2026-12-09 06:19:10+0000 [CRIT] Port 443 is NOT listening
+2026-12-09 06:19:10+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-09 06:19:10+0000 [INFO] summary: critical=3 warnings=0
 exit=1
 

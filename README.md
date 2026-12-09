@@ -80,14 +80,20 @@ sudo ./run-on-server.sh
 That single script does the whole assignment in order and saves every command's output in
 [`evidence/server-results/`](evidence/server-results/):
 
-| Output file | What it ran |
-|---|---|
-| `01-linux.txt` | users, groups, folders, permissions, 10 allow/deny checks, the "in the group but can't write" fault |
-| `02-disk-process.txt` | disk and process checks |
-| `03-nginx.txt` | backends, certificate, NGINX, HTTP to HTTPS redirect, API proxy, an API failure (502) |
-| `04-monitoring.txt` | health script, cron, logrotate, and a failure test (NGINX stopped, exit code 1) |
-| `05-backup-restore.txt` | timestamped backup, then a restore into a new folder compared with the live app |
-| `06-networking.txt` | firewall fault on 80/443 against the same app, tcpdump proof, fix, retest |
+| Output file | Assignment | What it ran |
+|---|---|---|
+| `00-environment.txt` | (setup) | which machine, OS, memory, disk, IPs |
+| `01-linux.txt` | **Assignment 1** | users, groups, folders, permissions, 10 allow/deny checks, the "in the group but can't write" fault |
+| `02-disk-process.txt` | **Assignment 1** | disk and process checks |
+| `03-nginx.txt` | **Assignments 4 and 5** | backends, certificate, NGINX, HTTP to HTTPS redirect, API proxy, an API failure (502) |
+| `04-monitoring.txt` | **Assignment 2** | health script, cron, logrotate, and a failure test (NGINX stopped, exit code 1) |
+| `05-backup-restore.txt` | **Assignment 1** | timestamped backup, then a restore into a new folder compared with the live app |
+| `06-networking.txt` | **Assignment 3** | firewall fault on 80/443 against the same app, tcpdump proof, fix, retest |
+
+Every step is labelled with its assignment on screen (`ASSIGNMENT 1 (Linux)`, `[step 7 of 25]`) and inside
+each output file. The steps run in dependency order, not in assignment order: NGINX (4 and 5) is set up
+before the health check (2) because the health check watches it, and the backup (1) runs after the health
+check installs the scripts.
 
 It prints `All steps passed` only if every step gave the expected result. It stops NGINX and the API for a
 few seconds, does not enable the firewall or reboot, and the network lab rule only matches its own lab

@@ -1,11 +1,13 @@
+### ASSIGNMENT 1 (Linux): scheduled backup and restore
+
 $ backup-script.sh
-2026-12-09 06:14:53 backup created: /opt/company-app/backups/company-app_2026-12-09_061453.tar.gz (4.0K)
-2026-12-09 06:14:53 removed old backup: /opt/company-app/backups/company-app_2026-12-04_131907.tar.gz
+2026-12-09 06:19:10 backup created: /opt/company-app/backups/company-app_2026-12-09_061910.tar.gz (4.0K)
+2026-12-09 06:19:10 removed old backup: /opt/company-app/backups/company-app_2026-12-09_055638.tar.gz
 exit=0
 
 $ dir=$(mktemp -d); archive=$(ls -1 /opt/company-app/backups/company-app_*.tar.gz | tail -1); ./linux/restore.sh $archive $dir && diff -r /opt/company-app/app $dir/app && echo 'restore matches the live app'; code=$?; rm -rf $dir; exit $code
-company-app_2026-12-09_061453.tar.gz: OK
-Restored to /tmp/tmp.ZD3UOgERen. Check it, then copy what you need into the live folder.
+company-app_2026-12-09_061910.tar.gz: OK
+Restored to /tmp/tmp.jd8EJz1m5R. Check it, then copy what you need into the live folder.
 restore matches the live app
 exit=0
 
