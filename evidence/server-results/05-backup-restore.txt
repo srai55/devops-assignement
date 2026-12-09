@@ -1,10 +1,10 @@
 $ backup-script.sh
-2026-12-04 11:17:04 backup created: /opt/company-app/backups/company-app_2026-12-04_111704.tar.gz (4.0K)
+2026-12-09 05:33:18 backup created: /opt/company-app/backups/company-app_2026-12-09_053318.tar.gz (4.0K)
 exit=0
 
 $ d=$(mktemp -d); a=$(ls -1 /opt/company-app/backups/company-app_*.tar.gz | tail -1); ./linux/restore.sh "$a" "$d" && diff -r /opt/company-app/app "$d/app" && echo 'restore matches the live app'; rc=$?; rm -rf "$d"; exit $rc
-company-app_2026-12-04_111704.tar.gz: OK
-Restored to /tmp/tmp.qwqLmG5hBM. Check it, then copy what you need into the live folder.
+company-app_2026-12-09_053318.tar.gz: OK
+Restored to /tmp/tmp.7nf1o8f8uH. Check it, then copy what you need into the live folder.
 restore matches the live app
 exit=0
 

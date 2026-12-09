@@ -2,7 +2,8 @@
 # Runs the assignments on a fresh Ubuntu LAB server and saves the results.
 # Usage: sudo ./run-on-server.sh
 # It creates users, installs NGINX, replaces the default site, adds cron jobs,
-# and stops NGINX and the API for a few seconds to test failures. Do not use on a real server.
+# stops NGINX and the API for a few seconds to test failures, and runs the firewall lab
+# (a DROP rule limited to a lab interface, removed again at the end). Do not use on a real server.
 set -u
 [[ $EUID -eq 0 ]] || { echo "Run with sudo" >&2; exit 1; }
 [[ -d /run/systemd/system ]] || { echo "This needs a VM or EC2 server with systemd" >&2; exit 1; }
@@ -52,6 +53,8 @@ step 04-monitoring.txt 1 "systemctl stop nginx; server-health.sh /var/log/server
 
 step 05-backup-restore.txt 0 "backup-script.sh"
 step 05-backup-restore.txt 0 "d=\$(mktemp -d); a=\$(ls -1 /opt/company-app/backups/company-app_*.tar.gz | tail -1); ./linux/restore.sh \"\$a\" \"\$d\" && diff -r /opt/company-app/app \"\$d/app\" && echo 'restore matches the live app'; rc=\$?; rm -rf \"\$d\"; exit \$rc"
+
+step 06-networking.txt 0 "./networking/reproduce-firewall-fault.sh"
 
 [[ -n ${SUDO_USER:-} ]] && chown -R "$SUDO_USER": "$OUT"
 echo

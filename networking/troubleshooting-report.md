@@ -1,6 +1,6 @@
 # Troubleshooting report: SSH works, website does not
 
-**Lab simulation:** the server is 10.200.0.1, a separate network namespace acts as the user (10.200.0.2),
+**Lab simulation** (scripted in `reproduce-firewall-fault.sh`, output in `../evidence/server-results/06-networking.txt`): the server is 10.200.0.1, a separate network namespace acts as the user (10.200.0.2),
 and a firewall rule was added on purpose. Full output: `../evidence/07-networking.txt`.
 
 ## Summary

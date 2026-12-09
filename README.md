@@ -33,25 +33,38 @@ All five assignments work on the **same server and the same app** (`/opt/company
 | 4 | [Network troubleshooting](networking/troubleshooting-report.md) | the same server (10.200.0.1) and the same name `app.company.local`; the firewall rule blocks exactly the ports 80/443 that NGINX listens on |
 | 5 | [Backup and restore](linux/backup-and-recovery.md) | backs up everything under `/opt/company-app` from step 1 (app, config, logs) and restores it into a new folder |
 
-[`run-on-server.sh`](run-on-server.sh) runs steps 1 to 3 and 5 on one machine (the firewall lab in step 4 is a separate namespace lab, see [`evidence/07-networking.txt`](evidence/07-networking.txt)), and the output is saved in
+[`run-on-server.sh`](run-on-server.sh) runs all of them in this order on one machine and saves the output in
 [`evidence/server-results/`](evidence/server-results/).
 
-## How to run it
+## How to run it (one command, start to finish)
+
+On a fresh Ubuntu 22.04/24.04 lab VM or EC2 box:
 
 ```bash
-chmod +x linux/*.sh bash/*.sh nginx/*.sh
-sudo apt update && sudo apt install -y nginx openssl acl curl cron tcpdump dnsutils
-sudo ./linux/setup-users.sh                  # users, groups, /opt/company-app, permissions
-sudo ./linux/test-permissions.sh             # 10 allow/deny checks
-sudo ./linux/reproduce-permission-issue.sh   # the "can't write although in the group" problem
-sudo ./nginx/setup-nginx.sh                  # backends, certificate, NGINX config
-curl -I http://app.company.local/            # expect 301
-curl -k https://app.company.local/api/hello  # expect JSON from the API
-sudo ./bash/server-health.sh /tmp/health.log
+git clone https://github.com/srai55/devops-assignement.git && cd devops-assignement
+sudo apt update && sudo apt install -y nginx openssl acl curl cron tcpdump dnsutils iptables iproute2
+sudo ./run-on-server.sh
 ```
 
-`sudo ./run-on-server.sh` does all of this in one go and saves the output in `evidence/server-results/`.
-It stops NGINX and the API for a few seconds to test failures. It does not enable the firewall or reboot.
+That single script does the whole assignment in order and saves every command's output in
+[`evidence/server-results/`](evidence/server-results/):
+
+| Output file | What it ran |
+|---|---|
+| `01-linux.txt` | users, groups, folders, permissions, 10 allow/deny checks, the "in the group but can't write" fault |
+| `02-disk-process.txt` | disk and process checks |
+| `03-nginx.txt` | backends, certificate, NGINX, HTTP to HTTPS redirect, API proxy, an API failure (502) |
+| `04-monitoring.txt` | health script, cron, logrotate, and a failure test (NGINX stopped, exit code 1) |
+| `05-backup-restore.txt` | timestamped backup, then a restore into a new folder compared with the live app |
+| `06-networking.txt` | firewall fault on 80/443 against the same app, tcpdump proof, fix, retest |
+
+It prints `All steps passed` only if every step gave the expected result. It stops NGINX and the API for a
+few seconds, does not enable the firewall or reboot, and the network lab rule only matches its own lab
+interface and is removed at the end. Use a lab machine, because it creates users and replaces the default
+NGINX site.
+
+Each part can still be run alone, for example `sudo ./linux/setup-users.sh` or
+`sudo ./networking/reproduce-firewall-fault.sh`.
 
 ## Assignment 1: Linux administration ([`linux/`](linux/))
 
@@ -94,7 +107,7 @@ See `bash/README.md`.
 
 ## Assignment 3: Networking ([`networking/troubleshooting-report.md`](networking/troubleshooting-report.md))
 
-Proof: [`evidence/07-networking.txt`](evidence/07-networking.txt), screenshots in [`screenshots/networking/`](screenshots/networking/CHECKLIST.md). It uses the same server and name as assignments 4 and 5, so the firewall block it finds is the one that would take NGINX offline.
+Script: [reproduce-firewall-fault.sh](networking/reproduce-firewall-fault.sh). Proof: [`evidence/server-results/06-networking.txt`](evidence/server-results/06-networking.txt), [`evidence/07-networking.txt`](evidence/07-networking.txt), screenshots in [`screenshots/networking/`](screenshots/networking/CHECKLIST.md). It uses the same server and name as assignments 4 and 5, so the firewall block it finds is the one that would take NGINX offline.
 
 The scenario is "SSH works, the website doesn't". In a lab with two network namespaces I put a DROP rule
 on ports 80/443 and worked through it step by step: IP and routes, DNS, backend, listening ports, local

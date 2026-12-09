@@ -27,7 +27,9 @@ install -m 644 "$HERE/configurations/company-app.conf" /etc/nginx/sites-availabl
 ln -sfn /etc/nginx/sites-available/company-app.conf /etc/nginx/sites-enabled/company-app.conf
 rm -f /etc/nginx/sites-enabled/default
 
-grep -qw app.company.local /etc/hosts || echo "127.0.0.1 app.company.local" >> /etc/hosts
+# replace any old entry (e.g. one pointing at a wrong IP), so the name always resolves to this server
+sed -i '/[[:space:]]app\.company\.local\([[:space:]]\|$\)/d' /etc/hosts
+echo "127.0.0.1 app.company.local" >> /etc/hosts
 
 nginx -t
 if [[ -d /run/systemd/system ]]; then
