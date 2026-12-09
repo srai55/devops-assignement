@@ -237,6 +237,11 @@ captured from a terminal window.
 There is also [`lab-walkthrough.html`](lab-walkthrough.html): open it in a browser for an overview and a
 step-by-step view of all 25 commands.
 
+[`lab-two-machines.html`](lab-two-machines.html) replays the networking fault as two machines, a Client and a
+Server, side by side. It is a replay of a real recording made by
+[`networking/record-two-machines.sh`](networking/record-two-machines.sh) (run it with sudo to record again), not a live
+shell. The second machine is a network namespace on the same server, so no second VM is needed.
+
 ## Evidence
 
 - [`evidence/server-results/`](evidence/server-results/): output of `run-on-server.sh` on Ubuntu 24.04 (WSL2).
