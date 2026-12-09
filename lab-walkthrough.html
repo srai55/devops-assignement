@@ -1,0 +1,264 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>DevOps Phase 1 lab walkthrough</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root{--ink:#1d2433;--mut:#5b6478;--line:#dfe3ec;--acc:#1f6feb;--bg:#f6f7fb}*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}main{max-width:900px;margin:0 auto;padding:40px 20px 80px}h1{font-size:30px;margin:0 0 6px}.sub{color:var(--mut);margin:0 0 28px}.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:20px}.live{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}.live a{background:var(--acc);color:#fff;text-decoration:none;padding:9px 14px;border-radius:8px;font-weight:600;font-size:14px}.live a.alt{background:#fff;color:var(--acc);border:1px solid var(--acc)}.note{font-size:13px;color:var(--mut);margin:0 0 24px}section{display:flex;gap:16px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}.n{flex:none;min-width:38px;height:34px;padding:0 9px;border-radius:17px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700}h2{font-size:18px;margin:2px 0 6px}p{margin:0 0 10px;color:var(--mut)}pre{background:#0f1523;color:#d7def0;padding:14px;border-radius:8px;overflow:auto;font:12.5px/1.5 Consolas,monospace;margin:0 0 10px;max-height:300px}code{background:#eef1f8;padding:1px 5px;border-radius:4px;font-size:.9em}section a{font-size:14px;color:var(--acc);text-decoration:none}svg{width:100%;height:auto}
+.tog{display:inline-flex;border:1px solid var(--acc);border-radius:10px;overflow:hidden;margin:0 0 22px}.tog button{border:0;background:#fff;color:var(--acc);padding:9px 18px;font:600 14px system-ui;cursor:pointer}.tog button.on{background:var(--acc);color:#fff}
+.view{display:none}.view.on{display:block}h3{margin:26px 0 10px;font-size:17px}.st{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}.sn{flex:none;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:#eef1f8;color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:13px}.sb{min-width:0;flex:1}.why{font-weight:600;margin-bottom:6px}pre.cmd{background:#fff8e6;color:#5a4300;border:1px solid #f0dca0;max-height:none;white-space:pre-wrap;word-break:break-all}details summary{cursor:pointer;color:var(--acc);font-size:14px;margin:4px 0}.badge{font-size:12px;padding:1px 7px;border-radius:10px;margin-left:6px}.badge.ok{background:#dcf5e3;color:#14612b}.badge.bad{background:#fde0e0;color:#8a1c1c}
+</style><main>
+<h1>DevOps Phase 1: lab walkthrough</h1><p class="sub">One server, one app. Each step builds on the one before it, and one script runs them all.</p>
+<div class="live"><a href="https://localhost/" target="_blank">Open the live app</a><a class="alt" href="https://localhost/api/hello" target="_blank">Live API response</a><a class="alt" href="http://localhost/" target="_blank">HTTP (redirects to HTTPS)</a></div>
+<p class="note">The certificate is self-signed on purpose, so the browser warns. Choose Advanced, then Continue. The links work while the WSL lab is running.</p>
+<div class="tog"><button id="b1" onclick="show('overview')">Overview</button><button id="b2" onclick="show('steps')">Step by step</button></div>
+<div class="box"><svg viewBox="0 0 860 190" font-family="system-ui,sans-serif" font-size="14"><defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#5b6478"/></marker></defs>
+<rect x="10" y="65" width="120" height="60" rx="10" fill="#eef1f8" stroke="#c6cde0"/><text x="70" y="100" text-anchor="middle">Client</text>
+<rect x="250" y="65" width="150" height="60" rx="10" fill="#1f6feb"/><text x="325" y="92" text-anchor="middle" fill="#fff" font-weight="700">NGINX</text><text x="325" y="112" text-anchor="middle" fill="#fff" font-size="12">80 to 443 / TLS</text>
+<rect x="540" y="15" width="170" height="60" rx="10" fill="#eef1f8" stroke="#c6cde0"/><text x="625" y="42" text-anchor="middle">Frontend</text><text x="625" y="62" text-anchor="middle" font-size="12" fill="#5b6478">127.0.0.1:3000</text>
+<rect x="540" y="115" width="170" height="60" rx="10" fill="#eef1f8" stroke="#c6cde0"/><text x="625" y="142" text-anchor="middle">API</text><text x="625" y="162" text-anchor="middle" font-size="12" fill="#5b6478">127.0.0.1:5000</text>
+<path d="M130 95 H248" stroke="#5b6478" stroke-width="2" marker-end="url(#a)"/><path d="M400 85 L538 50" stroke="#5b6478" stroke-width="2" marker-end="url(#a)"/><path d="M400 105 L538 140" stroke="#5b6478" stroke-width="2" marker-end="url(#a)"/>
+<text x="190" y="85" text-anchor="middle" font-size="12" fill="#5b6478">firewall</text><text x="480" y="60" font-size="12" fill="#5b6478">/</text><text x="470" y="138" font-size="12" fill="#5b6478">/api/</text>
+<text x="430" y="186" text-anchor="middle" font-size="12" fill="#5b6478">Runs as user companyapp under /opt/company-app / watched by the health script / backed up daily</text></svg></div>
+<div class="box"><strong>Run everything with one command</strong><pre>sudo ./run-on-server.sh   # output saved in evidence/server-results/</pre><span style="color:var(--mut);font-size:14px">Prints "All steps passed" only if every step gave the expected result.</span></div>
+<div id="overview" class="view"><section><div class="n">A1</div><div><h2>Assignment 1 - Linux: users, groups and permissions</h2><p>Three groups, four users and a <code>companyapp</code> service account. Folders under <code>/opt/company-app</code> use setgid and ACLs. A test proves every allow and deny rule, then the classic <em>in the group but can't write</em> fault is reproduced and fixed.</p><pre>$ ./linux/test-permissions.sh
+PASS dev1   allow  create app file
+PASS dev2   allow  edit teammate&#x27;s app file
+PASS ops1   allow  edit app file
+PASS ops1   allow  edit config
+PASS mon1   allow  read log
+PASS mon1   deny   modify log
+PASS mon1   deny   delete log
+PASS mon1   deny   read config
+PASS dev1   deny   read config
+PASS nobody deny   read config
+exit=0</pre><a href="linux/">open files &rarr;</a></div></section><section><div class="n">A1</div><div><h2>Assignment 1 - Linux: backup and restore</h2><p>Every backup is a new timestamped archive, written as <code>.partial</code>, checked, then renamed. Restore goes to a new folder and is compared with the live app.</p><pre>$ backup-script.sh
+2026-12-09 06:23:41 backup created: /opt/company-app/backups/company-app_2026-12-09_062341.tar.gz (4.0K)
+2026-12-09 06:23:41 removed old backup: /opt/company-app/backups/company-app_2026-12-09_061429.tar.gz
+exit=0
+$ dir=$(mktemp -d); archive=$(ls -1 /opt/company-app/backups/company-app_*.tar.gz | tail -1); ./linux/restore.sh $archive $dir &amp;&amp; diff -r /opt/company-app/app $dir/app &amp;&amp; echo &#x27;restore matches the live app&#x27;; code=$?; rm -rf $dir; exit $code
+company-app_2026-12-09_062341.tar.gz: OK
+Restored to /tmp/tmp.MIooAmqHAM. Check it, then copy what you need into the live folder.
+restore matches the live app
+exit=0</pre><a href="linux/backup-and-recovery.md">open files &rarr;</a></div></section><section><div class="n">A2</div><div><h2>Assignment 2 - Bash health check, cron and logrotate</h2><p><code>server-health.sh</code> checks CPU, memory, disk, NGINX, ports 80/443 and the backend. Healthy exits 0, a critical failure exits 1. Here NGINX is stopped on purpose and the script catches it.</p><pre>$ systemctl stop nginx; server-health.sh /var/log/server-health.log; code=$?; systemctl start nginx; exit $code
+2026-12-09 06:23:39+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-09 06:23:40+0000 [OK] CPU 0%
+2026-12-09 06:23:40+0000 [OK] Memory 7%
+2026-12-09 06:23:40+0000 [OK] Disk / 1%
+2026-12-09 06:23:40+0000 [CRIT] NGINX is NOT running
+2026-12-09 06:23:40+0000 [CRIT] Port 80 is NOT listening
+2026-12-09 06:23:40+0000 [CRIT] Port 443 is NOT listening
+2026-12-09 06:23:40+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-09 06:23:40+0000 [INFO] summary: critical=3 warnings=0
+exit=1</pre><a href="bash/">open files &rarr;</a></div></section><section><div class="n">A3</div><div><h2>Assignment 3 - Networking: SSH works, the website doesn't</h2><p>A firewall rule drops ports 80/443 from a lab client only. The client times out and tcpdump shows SYN with no SYN-ACK, so the packets arrive and the host drops them. Deleting the rule fixes it.</p><pre>### ASSIGNMENT 3 (Networking): the firewall fault on this same app
+### 1. Everything works
+PASS  server: local HTTPS (got 200)
+PASS  client: by IP (got 200)
+PASS  client: by name (got 200)
+### 2. Break it: the firewall drops ports 80 and 443 (SSH on 22 is not touched)
+PASS  client: by IP (got 000)
+PASS  client: by name (got 000)
+### 3. Find it with tcpdump: a SYN arrives but no SYN-ACK goes back
+PASS  SYN seen, no SYN-ACK: the packets arrive, the server drops them
+### 4. Find the rule: its packet counter goes up
+### 5. Fix it: delete the rule
+PASS  client: by IP (got 200)
+PASS  client: by name (got 200)
+PASS  client: /api/hello (got 200)
+Networking lab: all checks passed</pre><a href="networking/">open files &rarr;</a></div></section><section><div class="n">A4+5</div><div><h2>Assignments 4 and 5 - NGINX reverse proxy and HTTPS security</h2><p>NGINX is the only way in. It redirects HTTP to HTTPS, serves the frontend on <code>/</code>, and forwards <code>/api/</code> to the API with the real client IP in headers. Both backends only listen on 127.0.0.1.</p><pre>$ curl -sI --noproxy &#x27;*&#x27; http://app.company.local/
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Wed, 09 Dec 2026 06:23:34 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://app.company.local/
+
+$ curl -skf --noproxy &#x27;*&#x27; https://app.company.local/api/hello; echo
+{&quot;service&quot;: &quot;api&quot;, &quot;path&quot;: &quot;/api/hello&quot;, &quot;host&quot;: &quot;app.company.local&quot;, &quot;x_real_ip&quot;: &quot;127.0.0.1&quot;, &quot;x_forwarded_for&quot;: &quot;127.0.0.1&quot;, &quot;x_forwarded_proto&quot;: &quot;https&quot;}
+exit=0</pre><a href="nginx/">open files &rarr;</a></div></section></div>
+<div id="steps" class="view"><div class="box"><strong>Step by step: every command, what it does, and its real output</strong><p style="margin:6px 0 0">Run it yourself the same way: <code>sudo ./run-on-server.sh --step</code> pauses before each command and waits for Enter. Without <code>--step</code> it runs everything automatically.</p></div><h3>0. Environment</h3><div class="st"><div class="sn">1</div><div class="sb"><div class="why">Note which machine this runs on: OS, kernel, CPUs, memory, disk, IP addresses</div><pre class="cmd">$ date; grep PRETTY_NAME /etc/os-release; uname -r; systemd-detect-virt; nproc; free -h; df -h /; ip -br addr</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>Wed Dec  9 06:23:27 UTC 2026
+PRETTY_NAME=&quot;Ubuntu 24.04.5 LTS&quot;
+6.18.33.2-microsoft-standard-WSL2
+wsl
+12
+               total        used        free      shared  buff/cache   available
+Mem:           7.6Gi       585Mi       6.2Gi       3.5Mi       1.0Gi       7.0Gi
+Swap:          2.0Gi          0B       2.0Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sde       1007G  1.8G  954G   1% /
+lo               UNKNOWN        127.0.0.1/8 10.255.255.254/32 ::1/128 
+eth0             UP             172.17.25.212/20 fe80::215:5dff:fe97:e978/64 </pre></details></div></div><h3>ASSIGNMENT 1 (Linux): users, groups, folders and permissions</h3><div class="st"><div class="sn">2</div><div class="sb"><div class="why">Create the groups, users, /opt/company-app folders, ownership, setgid and ACLs</div><pre class="cmd">$ ./linux/setup-users.sh</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>Done. Check with: getfacl /opt/company-app/app</pre></details></div></div><div class="st"><div class="sn">3</div><div class="sb"><div class="why">Prove the rules: developers can edit, monitoring can only read logs, outsiders see nothing</div><pre class="cmd">$ ./linux/test-permissions.sh</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>PASS dev1   allow  create app file
+PASS dev2   allow  edit teammate&#x27;s app file
+PASS ops1   allow  edit app file
+PASS ops1   allow  edit config
+PASS mon1   allow  read log
+PASS mon1   deny   modify log
+PASS mon1   deny   delete log
+PASS mon1   deny   read config
+PASS dev1   deny   read config
+PASS nobody deny   read config</pre></details></div></div><div class="st"><div class="sn">4</div><div class="sb"><div class="why">Reproduce &#x27;in the group but cannot write&#x27;, investigate it, fix it without chmod 777</div><pre class="cmd">$ ./linux/reproduce-permission-issue.sh</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>== 1. Break it: root makes a file elsewhere and MOVES it in
+   (mv keeps the old owner and mode; setgid only applies to files created in the folder)
+dev1 write: Permission denied
+== 2. Investigate
+uid=1001(dev1) gid=1004(dev1) groups=1004(dev1),1001(developers)
+-rw-r--r-- 1 root root 12 Dec  9 06:23 /opt/company-app/app/settings.py
+# file: /opt/company-app/app/settings.py
+# owner: root
+# group: root
+user::rw-
+group::r--
+other::r--
+
+f: /opt/company-app/app/settings.py
+drwxr-xr-x root root       /
+drwxr-xr-x root root       opt
+drwxr-xr-x root root       company-app
+drwxrws--- root developers app
+-rw-r--r-- root root       settings.py
+== 3. Fix: right group + group write (never chmod 777)
+dev1 write: OK
+-rw-rw----+ 1 root developers 19 Dec  9 06:23 /opt/company-app/app/settings.py</pre></details></div></div><h3>ASSIGNMENT 1 (Linux): disk space and processes</h3><div class="st"><div class="sn">5</div><div class="sb"><div class="why">Disk space and inodes (a disk can be &#x27;full&#x27; with free space if inodes run out)</div><pre class="cmd">$ df -h; df -i</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>Filesystem      Size  Used Avail Use% Mounted on
+none            3.9G     0  3.9G   0% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
+none            3.9G  4.0K  3.9G   1% /mnt/wsl
+drivers         200G  195G  4.6G  98% /usr/lib/wsl/drivers
+/dev/sde       1007G  1.8G  954G   1% /
+none            3.9G   36K  3.9G   1% /mnt/wslg
+none            3.9G     0  3.9G   0% /usr/lib/wsl/lib
+rootfs          3.8G  2.8M  3.8G   1% /init
+none            3.9G  528K  3.8G   1% /run
+none            3.9G     0  3.9G   0% /run/lock
+none            3.9G     0  3.9G   0% /run/shm
+none            3.9G   80K  3.9G   1% /mnt/wslg/versions.txt
+none            3.9G   80K  3.9G   1% /mnt/wslg/doc
+C:\             200G  195G  4.6G  98% /mnt/c
+D:\             179G  124G   55G  70% /mnt/d
+tmpfs           779M   20K  779M   1% /run/user/0
+Filesystem       Inodes   IUsed    IFree IUse% Mounted on
+none             996178       5   996173    1% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
+none             996178       2   996176    1% /mnt/wsl
+drivers             999 -999001  1000000     - /usr/lib/wsl/drivers
+/dev/sde       67108864   50633 67058231    1% /
+none             996178      23   996155    1% /mnt/wslg
+none             996178       5   996173    1% /usr/lib/wsl/lib
+rootfs           994738      12   994726    1% /init
+none             996178     563   995615    1% /run
+none             996178       2   996176    1% /run/lock
+none             996178       1   996177    1% /run/shm
+none             996178      53   996125    1% /mnt/wslg/versions.txt
+none             996178      53   996125    1% /mnt/wslg/doc
+C:\                 999 -999001  1000000     - /mnt/c
+D:\                 999 -999001  1000000     - /mnt/d
+tmpfs            199235      44   199191    1% /run/user/0</pre></details></div></div><div class="st"><div class="sn">6</div><div class="sb"><div class="why">Top directories by size on / (the biggest is the first suspect)</div><pre class="cmd">$ du -xh --max-depth=1 / 2&gt;/dev/null | sort -rh | head -6</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>1.8G	/
+1.2G	/usr
+644M	/var
+6.9M	/home
+4.4M	/etc
+960K	/root</pre></details></div></div><div class="st"><div class="sn">7</div><div class="sb"><div class="why">Same inside /var, where logs and caches usually grow</div><pre class="cmd">$ du -xh --max-depth=1 /var 2&gt;/dev/null | sort -rh | head -6</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>644M	/var
+269M	/var/log
+243M	/var/lib
+132M	/var/cache
+788K	/var/backups
+36K	/var/tmp</pre></details></div></div><div class="st"><div class="sn">8</div><div class="sb"><div class="why">Processes using the most CPU, with their owner and parent</div><pre class="cmd">$ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%cpu | head -8</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>    PID    PPID USER     COMMAND         %CPU %MEM
+      1       0 root     systemd         15.1  0.1
+   1071     364 root     bash             2.3  0.0
+     52       1 root     systemd-journal  1.9  0.1
+    195       1 company+ python3          1.9  0.2
+    257       1 root     unattended-upgr  1.8  0.2
+    105       1 root     systemd-udevd    1.7  0.0
+    221       1 syslog   rsyslogd         1.2  0.0</pre></details></div></div><div class="st"><div class="sn">9</div><div class="sb"><div class="why">Processes using the most memory</div><pre class="cmd">$ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%mem | head -8</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>    PID    PPID USER     COMMAND         %CPU %MEM
+    257       1 root     unattended-upgr  1.8  0.2
+    811       1 company+ python3          0.5  0.2
+    195       1 company+ python3          1.8  0.2
+      1       0 root     systemd         15.1  0.1
+    212       1 root     wsl-pro-service  1.1  0.1
+    120       1 systemd+ systemd-resolve  1.1  0.1
+     52       1 root     systemd-journal  1.9  0.1</pre></details></div></div><h3>ASSIGNMENTS 4 + 5 (NGINX): reverse proxy and HTTPS security. Done before the health check because the health check watches NGINX</h3><div class="st"><div class="sn">10</div><div class="sb"><div class="why">[A4+A5] Install the backends, make a self-signed certificate, install the NGINX config, start everything</div><pre class="cmd">$ ./nginx/setup-nginx.sh</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable nginx
+Try: curl -k https://app.company.local/api/hello</pre></details></div></div><div class="st"><div class="sn">11</div><div class="sb"><div class="why">[A5] Validate the NGINX config before applying it</div><pre class="cmd">$ nginx -t</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful</pre></details></div></div><div class="st"><div class="sn">12</div><div class="sb"><div class="why">[A4] Are NGINX and both backends running right now?</div><pre class="cmd">$ systemctl is-active nginx company-frontend company-api</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>active
+active
+active</pre></details></div></div><div class="st"><div class="sn">13</div><div class="sb"><div class="why">[A4] Will they start again after a reboot?</div><pre class="cmd">$ systemctl is-enabled nginx company-frontend company-api</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>enabled
+enabled
+enabled</pre></details></div></div><div class="st"><div class="sn">14</div><div class="sb"><div class="why">[A5] HTTP must answer 301 and redirect to HTTPS</div><pre class="cmd">$ curl -sI --noproxy &#x27;*&#x27; http://app.company.local/</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Wed, 09 Dec 2026 06:23:34 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://app.company.local/</pre></details></div></div><div class="st"><div class="sn">15</div><div class="sb"><div class="why">[A5] HTTPS frontend: shows the security headers and no NGINX version</div><pre class="cmd">$ curl -skf --noproxy &#x27;*&#x27; -D - https://app.company.local/</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>HTTP/1.1 200 OK
+Server: nginx
+Date: Wed, 09 Dec 2026 06:23:35 GMT
+Content-Type: text/html
+Content-Length: 30
+Connection: keep-alive
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Content-Security-Policy: default-src &#x27;self&#x27;
+
+&lt;h1&gt;Company App frontend&lt;/h1&gt;</pre></details></div></div><div class="st"><div class="sn">16</div><div class="sb"><div class="why">[A4] /api/ must reach the API, which echoes back the client IP headers</div><pre class="cmd">$ curl -skf --noproxy &#x27;*&#x27; https://app.company.local/api/hello; echo</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>{&quot;service&quot;: &quot;api&quot;, &quot;path&quot;: &quot;/api/hello&quot;, &quot;host&quot;: &quot;app.company.local&quot;, &quot;x_real_ip&quot;: &quot;127.0.0.1&quot;, &quot;x_forwarded_for&quot;: &quot;127.0.0.1&quot;, &quot;x_forwarded_proto&quot;: &quot;https&quot;}</pre></details></div></div><div class="st"><div class="sn">17</div><div class="sb"><div class="why">[A4] Listening ports: 80/443 on all addresses, 3000/5000 only on 127.0.0.1 (backends not exposed)</div><pre class="cmd">$ ss -ltnp</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>State  Recv-Q Send-Q  Local Address:Port Peer Address:PortProcess                                                                                                                                                                                                                                                                                                                        
+LISTEN 0      4096    127.0.0.53%lo:53        0.0.0.0:*    users:((&quot;systemd-resolve&quot;,pid=120,fd=15))                                                                                                                                                                                                                                                                                     
+LISTEN 0      1000   10.255.255.254:53        0.0.0.0:*                                                                                                                                                                                                                                                                                                                                  
+LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:((&quot;python3&quot;,pid=811,fd=3))                                                                                                                                                                                                                                                                                              
+LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:((&quot;python3&quot;,pid=195,fd=3))                                                                                                                                                                                                                                                                                              
+LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:((&quot;nginx&quot;,pid=1363,fd=7),(&quot;nginx&quot;,pid=1362,fd=7),(&quot;nginx&quot;,pid=1361,fd=7),(&quot;nginx&quot;,pid=1360,fd=7),(&quot;nginx&quot;,pid=1359,fd=7),(&quot;nginx&quot;,pid=1358,fd=7),(&quot;nginx&quot;,pid=1357,fd=7),(&quot;nginx&quot;,pid=1356,fd=7),(&quot;nginx&quot;,pid=1355,fd=7),(&quot;nginx&quot;,pid=1354,fd=7),(&quot;nginx&quot;,pid=1353,fd=7),(&quot;nginx&quot;,pid=1352,fd=7),(&quot;nginx&quot;,pid=929,fd=7))
+LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:((&quot;nginx&quot;,pid=1363,fd=8),(&quot;nginx&quot;,pid=1362,fd=8),(&quot;nginx&quot;,pid=1361,fd=8),(&quot;nginx&quot;,pid=1360,fd=8),(&quot;nginx&quot;,pid=1359,fd=8),(&quot;nginx&quot;,pid=1358,fd=8),(&quot;nginx&quot;,pid=1357,fd=8),(&quot;nginx&quot;,pid=1356,fd=8),(&quot;nginx&quot;,pid=1355,fd=8),(&quot;nginx&quot;,pid=1354,fd=8),(&quot;nginx&quot;,pid=1353,fd=8),(&quot;nginx&quot;,pid=1352,fd=8),(&quot;nginx&quot;,pid=929,fd=8))
+LISTEN 0      4096       127.0.0.54:53        0.0.0.0:*    users:((&quot;systemd-resolve&quot;,pid=120,fd=17))                                                                                                                                                                                                                                                                                     </pre></details></div></div><div class="st"><div class="sn">18</div><div class="sb"><div class="why">[A4] Troubleshooting case: stop only the API, /api/ gives 502 and the error log shows why</div><pre class="cmd">$ systemctl stop company-api; curl -sk --noproxy &#x27;*&#x27; -o /dev/null -w &#x27;API stopped: HTTP %{http_code}\n&#x27; https://app.company.local/api/hello; systemctl start company-api; sleep 2; tail -n 3 /var/log/nginx/company-app.error.log</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>API stopped: HTTP 502
+2026/12/09 06:21:54 [error] 1339#1339: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
+2026/12/09 06:23:09 [error] 765#765: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;
+2026/12/09 06:23:36 [error] 1355#1355: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: &quot;GET /api/hello HTTP/1.1&quot;, upstream: &quot;http://127.0.0.1:5000/api/hello&quot;, host: &quot;app.company.local&quot;</pre></details></div></div><h3>ASSIGNMENT 2 (Bash): health check script, cron and a failure test</h3><div class="st"><div class="sn">19</div><div class="sb"><div class="why">Install the scripts where cron can find them</div><pre class="cmd">$ install -m 755 bash/server-health.sh linux/backup-script.sh /usr/local/bin/</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre></pre></details></div></div><div class="st"><div class="sn">20</div><div class="sb"><div class="why">Install the cron jobs (health every 5 minutes, backup daily) and the log rotation</div><pre class="cmd">$ install -m 644 bash/server-health.cron /etc/cron.d/server-health &amp;&amp; install -m 644 linux/backup.cron /etc/cron.d/company-app-backup &amp;&amp; install -m 644 bash/server-health.logrotate /etc/logrotate.d/server-health</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre></pre></details></div></div><div class="st"><div class="sn">21</div><div class="sb"><div class="why">Run the health check on a healthy server: all OK, exit 0</div><pre class="cmd">$ server-health.sh /var/log/server-health.log</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>2026-12-09 06:23:38+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-09 06:23:39+0000 [OK] CPU 0%
+2026-12-09 06:23:39+0000 [OK] Memory 8%
+2026-12-09 06:23:39+0000 [OK] Disk / 1%
+2026-12-09 06:23:39+0000 [OK] NGINX is running
+2026-12-09 06:23:39+0000 [OK] Port 80 is listening
+2026-12-09 06:23:39+0000 [OK] Port 443 is listening
+2026-12-09 06:23:39+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-09 06:23:39+0000 [INFO] summary: critical=0 warnings=0</pre></details></div></div><div class="st"><div class="sn">22</div><div class="sb"><div class="why">Stop NGINX on purpose: the script must report CRIT and exit 1 (then NGINX is started again)</div><pre class="cmd">$ systemctl stop nginx; server-health.sh /var/log/server-health.log; code=$?; systemctl start nginx; exit $code</pre><details><summary>show real output <span class="badge ok">exit 1</span></summary><pre>2026-12-09 06:23:39+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-09 06:23:40+0000 [OK] CPU 0%
+2026-12-09 06:23:40+0000 [OK] Memory 7%
+2026-12-09 06:23:40+0000 [OK] Disk / 1%
+2026-12-09 06:23:40+0000 [CRIT] NGINX is NOT running
+2026-12-09 06:23:40+0000 [CRIT] Port 80 is NOT listening
+2026-12-09 06:23:40+0000 [CRIT] Port 443 is NOT listening
+2026-12-09 06:23:40+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-09 06:23:40+0000 [INFO] summary: critical=3 warnings=0</pre></details></div></div><h3>ASSIGNMENT 1 (Linux): scheduled backup and restore</h3><div class="st"><div class="sn">23</div><div class="sb"><div class="why">Make a new timestamped backup of /opt/company-app</div><pre class="cmd">$ backup-script.sh</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>2026-12-09 06:23:41 backup created: /opt/company-app/backups/company-app_2026-12-09_062341.tar.gz (4.0K)
+2026-12-09 06:23:41 removed old backup: /opt/company-app/backups/company-app_2026-12-09_061429.tar.gz</pre></details></div></div><div class="st"><div class="sn">24</div><div class="sb"><div class="why">Restore the newest backup into a new folder and compare it with the live app</div><pre class="cmd">$ dir=$(mktemp -d); archive=$(ls -1 /opt/company-app/backups/company-app_*.tar.gz | tail -1); ./linux/restore.sh $archive $dir &amp;&amp; diff -r /opt/company-app/app $dir/app &amp;&amp; echo &#x27;restore matches the live app&#x27;; code=$?; rm -rf $dir; exit $code</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>company-app_2026-12-09_062341.tar.gz: OK
+Restored to /tmp/tmp.MIooAmqHAM. Check it, then copy what you need into the live folder.
+restore matches the live app</pre></details></div></div><h3>ASSIGNMENT 3 (Networking): the firewall fault on this same app</h3><div class="st"><div class="sn">25</div><div class="sb"><div class="why">Break port 80/443 with a firewall rule, find it with tcpdump and iptables, fix it, retest</div><pre class="cmd">$ ./networking/reproduce-firewall-fault.sh</pre><details><summary>show real output <span class="badge ok">exit 0</span></summary><pre>### 1. Everything works
+vsrv@if23        UP             10.200.0.1/24 fe80::9c:10ff:fe8a:96f3/64 
+LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:((&quot;python3&quot;,pid=1393,fd=3))                                                                                                                                                                                                                                                                                              
+LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:((&quot;python3&quot;,pid=195,fd=3))                                                                                                                                                                                                                                                                                               
+LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:((&quot;nginx&quot;,pid=1523,fd=7),(&quot;nginx&quot;,pid=1522,fd=7),(&quot;nginx&quot;,pid=1521,fd=7),(&quot;nginx&quot;,pid=1520,fd=7),(&quot;nginx&quot;,pid=1519,fd=7),(&quot;nginx&quot;,pid=1518,fd=7),(&quot;nginx&quot;,pid=1517,fd=7),(&quot;nginx&quot;,pid=1515,fd=7),(&quot;nginx&quot;,pid=1514,fd=7),(&quot;nginx&quot;,pid=1513,fd=7),(&quot;nginx&quot;,pid=1512,fd=7),(&quot;nginx&quot;,pid=1511,fd=7),(&quot;nginx&quot;,pid=1510,fd=7))
+LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:((&quot;nginx&quot;,pid=1523,fd=8),(&quot;nginx&quot;,pid=1522,fd=8),(&quot;nginx&quot;,pid=1521,fd=8),(&quot;nginx&quot;,pid=1520,fd=8),(&quot;nginx&quot;,pid=1519,fd=8),(&quot;nginx&quot;,pid=1518,fd=8),(&quot;nginx&quot;,pid=1517,fd=8),(&quot;nginx&quot;,pid=1515,fd=8),(&quot;nginx&quot;,pid=1514,fd=8),(&quot;nginx&quot;,pid=1513,fd=8),(&quot;nginx&quot;,pid=1512,fd=8),(&quot;nginx&quot;,pid=1511,fd=8),(&quot;nginx&quot;,pid=1510,fd=8))
+PASS  server: local HTTPS (got 200)
+PASS  client: by IP (got 200)
+PASS  client: by name (got 200)
+
+### 2. Break it: the firewall drops ports 80 and 443 (SSH on 22 is not touched)
+PASS  client: by IP (got 000)
+PASS  client: by name (got 000)
+
+### 3. Find it with tcpdump: a SYN arrives but no SYN-ACK goes back
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on vsrv, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+06:23:49.066860 IP 10.200.0.2.57176 &gt; 10.200.0.1.443: Flags [S], seq 1791557463, win 64240, options [mss 1460,sackOK,TS val 1065614894 ecr 0,nop,wscale 10], length 0
+06:23:50.093577 IP 10.200.0.2.57176 &gt; 10.200.0.1.443: Flags [S], seq 1791557463, win 64240, options [mss 1460,sackOK,TS val 1065615921 ecr 0,nop,wscale 10], length 0
+06:23:51.117543 IP 10.200.0.2.57176 &gt; 10.200.0.1.443: Flags [S], seq 1791557463, win 64240, options [mss 1460,sackOK,TS val 1065616945 ecr 0,nop,wscale 10], length 0
+
+3 packets captured
+3 packets received by filter
+0 packets dropped by kernel
+PASS  SYN seen, no SYN-ACK: the packets arrive, the server drops them
+
+### 4. Find the rule: its packet counter goes up
+Chain INPUT (policy ACCEPT 2765 packets, 419K bytes)
+   10   600 DROP       6    --  vsrv   *       0.0.0.0/0            0.0.0.0/0            multiport dports 80,443
+
+### 5. Fix it: delete the rule
+PASS  client: by IP (got 200)
+PASS  client: by name (got 200)
+PASS  client: /api/hello (got 200)
+
+Networking lab: all checks passed</pre></details></div></div></div>
+<script>function show(v){for(const id of['overview','steps']){document.getElementById(id).classList.toggle('on',id===v)}document.getElementById('b1').classList.toggle('on',v==='overview');document.getElementById('b2').classList.toggle('on',v==='steps');try{localStorage.setItem('labview',v)}catch(e){}}show((function(){try{return localStorage.getItem('labview')}catch(e){}})()||'overview')</script>
+</main></html>
