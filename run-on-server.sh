@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Runs the whole assignment on a fresh Ubuntu LAB server and saves the output of every step.
 #
-#   sudo ./run-on-server.sh           automatic: runs everything, then says "All steps passed"
-#   sudo ./run-on-server.sh --step    step by step: shows what each command does and waits for Enter
+#   sudo ./run-on-server.sh                  automatic: runs everything, then says "All steps passed"
+#   sudo ./run-on-server.sh --step           step by step: explains each step in plain words, shows the
+#                                            command, waits for Enter, then shows the real output
+#   sudo ./run-on-server.sh --step --trace   same, and also shows the commands each script runs inside
 #
 # It creates users, installs NGINX, replaces the default site, adds cron jobs, stops NGINX and
 # the API for a few seconds to test failures, and runs the firewall lab (a rule on a lab link
@@ -12,7 +14,11 @@
 cd "$(dirname "$0")"
 
 STEP_MODE=0
-[ "$1" = "--step" ] && STEP_MODE=1
+TRACE=0
+for arg in "$@"; do
+  [ "$arg" = "--step" ] && STEP_MODE=1
+  [ "$arg" = "--trace" ] && { STEP_MODE=1; TRACE=1; }
+done
 
 OUT=evidence/server-results
 mkdir -p $OUT
@@ -32,11 +38,16 @@ part() {
   printf '\n\033[1m######## %s\033[0m\n' "$1"
 }
 
-# step <output file> <exit code we expect> <command> [what it does]
+# step <output file> <exit code we expect> <command> [what it does] [how it works: lines separated by " // "]
 step() {
   N=$((N + 1))
   if [ $STEP_MODE -eq 1 ]; then
-    printf '\n\033[36m-- [step %s of %s] %s\033[0m\n\033[33m$ %s\033[0m\n' "$N" "$TOTAL" "${4:-}" "$3"
+    printf '\n\033[36m-- [step %s of %s] %s\033[0m\n' "$N" "$TOTAL" "${4:-}"
+    # the "how it works" hints, one short sentence per line
+    if [ -n "${5:-}" ]; then
+      echo "$5" | sed 's# // #\n#g' | while read -r hint; do printf '\033[2m   - %s\033[0m\n' "$hint"; done
+    fi
+    printf '\033[33m$ %s\033[0m\n' "$3"
     read -r -p "   press Enter to run it... " _
   else
     echo "== [step $N of $TOTAL] $3"
@@ -45,16 +56,16 @@ step() {
   # the evidence file says which assignment each block belongs to
   if ! grep -qF "### $PART" $OUT/$1 2>/dev/null; then echo "### $PART" >> $OUT/$1; echo >> $OUT/$1; fi
   echo "\$ $3" >> $OUT/$1
-  if [ $STEP_MODE -eq 1 ]; then
-    # Show the commands as they run (lines starting with "+"), then the output.
-    # xtrace prints each command; BASH_XTRACEFD=3 sends that to the screen only, so the
-    # saved evidence file contains just the normal output. SHELLOPTS makes scripts started
-    # from this command (setup-users.sh and so on) show their commands too.
-    # The grep hides bookkeeping lines (variable assignments, [ ] tests, printf, exit),
-    # so only the commands that do the real work are shown.
-    HIDE="^[+]+ ('\[' |\[\[ |[A-Za-z_][A-Za-z0-9_]*=|printf |read |local |return|exit |set |:$)"
+
+  if [ $TRACE -eq 1 ]; then
+    # Also show the commands the script runs inside (lines starting with "+"), on screen only.
+    # The grep hides plumbing lines (assignments, tests, loops, tee, date, awk...).
+    HIDE="^[+]+ ('\[' |\[\[ |[A-Za-z_][A-Za-z0-9_]*=|printf |read |local |return|exit |set |:$|tee |date |hostname|tail |awk |tr |for |case |echo '[0-9]{4}-)"
     env SHELLOPTS=xtrace BASH_XTRACEFD=3 \
       bash -c "$3" 3> >(grep --line-buffered -vE "$HIDE" >&2) 2>&1 | tee -a $OUT/$1
+    code=${PIPESTATUS[0]}
+  elif [ $STEP_MODE -eq 1 ]; then
+    bash -c "$3" 2>&1 | tee -a $OUT/$1      # show the result on screen and save it
     code=${PIPESTATUS[0]}
   else
     bash -c "$3" >> $OUT/$1 2>&1
@@ -68,68 +79,93 @@ step() {
 }
 
 step 00-environment.txt 0 "date; grep PRETTY_NAME /etc/os-release; uname -r; systemd-detect-virt; nproc; free -h; df -h /; ip -br addr" \
-  "Note which machine this runs on: OS, kernel, CPUs, memory, disk, IP addresses"
+  "First, note down which machine this runs on" \
+  "Which Linux version, how many CPUs, how much memory and disk, and the IP addresses // So anyone reading the results knows what they were produced on"
 
 part "ASSIGNMENT 1 (Linux): users, groups, folders and permissions"
 step 01-linux.txt 0 "./linux/setup-users.sh" \
-  "Create the groups, users, /opt/company-app folders, ownership, setgid and ACLs"
+  "Create the teams, the users and the folders, and decide who may touch what" \
+  "Three groups: developers, devops, monitoring. Four users, each placed in their team's group // Four folders under /opt/company-app: app, logs, backups, config // chown picks the owner and group of a folder; chmod 2770 says the owner and the group can do everything and others nothing // The 2 in 2770 (setgid) means a new file automatically gets the folder's group, so teammates can edit each other's files // setfacl is for when a second group needs access too, for example devops also managing the app folder"
 step 01-linux.txt 0 "./linux/test-permissions.sh" \
-  "Prove the rules: developers can edit, monitoring can only read logs, outsiders see nothing"
+  "Prove the rules actually work, instead of just trusting them" \
+  "It logs in as each user in turn and tries something: a developer edits the app, monitoring reads a log // PASS means the result was what we wanted. Monitoring must be able to read logs but not change or delete them // Everybody outside devops must be refused the config file, including a developer and the nobody user"
 step 01-linux.txt 0 "./linux/reproduce-permission-issue.sh" \
-  "Reproduce 'in the group but cannot write', investigate it, fix it without chmod 777"
+  "Recreate the classic problem: a developer is in the right group but still cannot write" \
+  "Cause: the file was created somewhere else and moved in with mv, so it kept its old owner and permissions // How to find it: id (is the user in the group?), ls -l (who owns the file?), getfacl (any ACL?), namei -l (can they enter every folder on the path?) // Fix: give the file the right group and group write (chgrp + chmod 660). Never chmod 777"
 
 part "ASSIGNMENT 1 (Linux): disk space and processes"
 step 02-disk-process.txt 0 "df -h; df -i" \
-  "Disk space and inodes (a disk can be 'full' with free space if inodes run out)"
+  "How full is the disk, and are we running out of file slots?" \
+  "df -h shows space used and free. df -i shows inodes, the number of files a disk can hold // A disk can be full even with free space if the inodes run out"
 step 02-disk-process.txt 0 "du -xh --max-depth=1 / 2>/dev/null | sort -rh | head -6" \
-  "Top directories by size on / (the biggest is the first suspect)"
+  "Find the biggest folders on the disk" \
+  "du measures folder sizes, sort puts the biggest first, head keeps the top few // The biggest folder is the first suspect when the disk fills up"
 step 02-disk-process.txt 0 "du -xh --max-depth=1 /var 2>/dev/null | sort -rh | head -6" \
-  "Same inside /var, where logs and caches usually grow"
+  "Look inside /var, where logs and caches usually grow" \
+  "Old rotated logs (.gz) and package caches are usually safe to clean. Databases, config files and anything unknown are not"
 step 02-disk-process.txt 0 "ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%cpu | head -8" \
-  "Processes using the most CPU, with their owner and parent"
+  "Which processes use the most CPU?" \
+  "Check who owns the process, which process started it, and where its program file lives before deciding it is a problem // Warning signs: it runs from /tmp, it has a random name, or it makes odd outside connections"
 step 02-disk-process.txt 0 "ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%mem | head -8" \
-  "Processes using the most memory"
+  "Which processes use the most memory?" \
+  "Same idea sorted by memory. A process that keeps growing and never shrinks may be leaking memory"
 
 part "ASSIGNMENTS 4 + 5 (NGINX): reverse proxy and HTTPS security. Done before the health check because the health check watches NGINX"
 step 03-nginx.txt 0 "./nginx/setup-nginx.sh" \
-  "[A4+A5] Install the backends, make a self-signed certificate, install the NGINX config, start everything"
+  "[A4+A5] Put NGINX in front of the app and turn on HTTPS" \
+  "The app has two parts: a frontend and an API. Both are set to listen only on this machine, so nobody can reach them directly // A self-signed certificate is created with openssl, enough for a lab (a real site would use a trusted one) // The NGINX site file is installed, switched on, and the default welcome site is removed // systemctl enable --now starts the services now and again after every reboot"
 sleep 3
 step 03-nginx.txt 0 "nginx -t" \
-  "[A5] Validate the NGINX config before applying it"
+  "[A5] Check the NGINX settings for mistakes before using them" \
+  "Always test first. If the settings contain a mistake, NGINX says exactly which line, and nothing is changed"
 step 03-nginx.txt 0 "systemctl is-active nginx company-frontend company-api" \
-  "[A4] Are NGINX and both backends running right now?"
+  "[A4] Are NGINX and both parts of the app running right now?" \
+  "active means running. Three actives mean the whole chain is up"
 step 03-nginx.txt 0 "systemctl is-enabled nginx company-frontend company-api" \
-  "[A4] Will they start again after a reboot?"
+  "[A4] Will they start again by themselves after a reboot?" \
+  "enabled means yes. This is how the assignment's start after reboot requirement is met"
 step 03-nginx.txt 0 "curl -sI --noproxy '*' http://app.company.local/" \
-  "[A5] HTTP must answer 301 and redirect to HTTPS"
+  "[A5] Visit the plain HTTP address and see where it sends us" \
+  "301 means moved permanently. The Location line shows the https address // So anyone using HTTP is pushed to the secure version automatically"
 step 03-nginx.txt 0 "curl -skf --noproxy '*' -D - https://app.company.local/" \
-  "[A5] HTTPS frontend: shows the security headers and no NGINX version"
+  "[A5] Visit the HTTPS address and look at the response headers" \
+  "The security headers are there: Strict-Transport-Security, X-Frame-Options, Content-Security-Policy // The Server line shows just nginx, with no version number (server_tokens off), so attackers learn less"
 step 03-nginx.txt 0 "curl -skf --noproxy '*' https://app.company.local/api/hello; echo" \
-  "[A4] /api/ must reach the API, which echoes back the client IP headers"
+  "[A4] Call the API through NGINX" \
+  "Anything under /api/ goes to the API, everything else goes to the frontend // The API repeats back the headers it received. x_real_ip and x_forwarded_proto prove NGINX passes on the real visitor's details"
 step 03-nginx.txt 0 "ss -ltnp" \
-  "[A4] Listening ports: 80/443 on all addresses, 3000/5000 only on 127.0.0.1 (backends not exposed)"
+  "[A4] Which ports are open, and who is listening on them?" \
+  "Ports 80 and 443 are open to everyone, held by NGINX // Ports 3000 and 5000 show 127.0.0.1, which means only this machine can reach them. That is how the backends stay hidden from the internet"
 step 03-nginx.txt 0 "systemctl stop company-api; curl -sk --noproxy '*' -o /dev/null -w 'API stopped: HTTP %{http_code}\n' https://app.company.local/api/hello; systemctl start company-api; sleep 2; tail -n 3 /var/log/nginx/company-app.error.log" \
-  "[A4] Troubleshooting case: stop only the API, /api/ gives 502 and the error log shows why"
+  "[A4] Break the API on purpose and see what visitors get" \
+  "With the API stopped, NGINX has nothing to talk to and answers 502 (bad gateway) with our friendly error page // The error log gives the real reason: connection refused. That tells you the backend is down, not NGINX // The API is started again right after"
 
 part "ASSIGNMENT 2 (Bash): health check script, cron and a failure test"
 step 04-monitoring.txt 0 "install -m 755 bash/server-health.sh linux/backup-script.sh /usr/local/bin/" \
-  "Install the scripts where cron can find them"
+  "Put the scripts where cron can find them" \
+  "install copies a file and sets who may do what with it in one command. 755 means everyone can run it, only the owner can change it"
 step 04-monitoring.txt 0 "install -m 644 bash/server-health.cron /etc/cron.d/server-health && install -m 644 linux/backup.cron /etc/cron.d/company-app-backup && install -m 644 bash/server-health.logrotate /etc/logrotate.d/server-health" \
-  "Install the cron jobs (health every 5 minutes, backup daily) and the log rotation"
+  "Schedule the health check and the backup, and stop the log growing forever" \
+  "A cron line reads: minute hour day month weekday user command // The health check runs every 5 minutes. The backup runs daily at 01:30 // logrotate starts a new health log every week and keeps four old ones"
 step 04-monitoring.txt 0 "server-health.sh /var/log/server-health.log" \
-  "Run the health check on a healthy server: all OK, exit 0"
+  "Run the health check on a healthy server" \
+  "It does 7 checks: CPU, memory, disk, is NGINX running, is port 80 open, is port 443 open, does the backend answer // Each check writes one line with the time, either OK, WARN or CRIT, to the screen and to the log file // No CRIT anywhere means exit code 0"
 step 04-monitoring.txt 1 "systemctl stop nginx; server-health.sh /var/log/server-health.log; code=\$?; systemctl start nginx; exit \$code" \
-  "Stop NGINX on purpose: the script must report CRIT and exit 1 (then NGINX is started again)"
+  "Break NGINX on purpose and see if the script notices" \
+  "With NGINX stopped, three checks fail: NGINX is not running, port 80 and port 443 are not listening // The script ends with exit code 1. That is the signal that cron or a monitoring tool would alert on // NGINX is started again right after"
 
 part "ASSIGNMENT 1 (Linux): scheduled backup and restore"
 step 05-backup-restore.txt 0 "backup-script.sh" \
-  "Make a new timestamped backup of /opt/company-app"
+  "Make a backup of the app folder" \
+  "The time is part of the file name, so a new backup never overwrites an older one // It is written to a .partial file first and renamed only after it is checked, so a half-made backup never looks finished // A checksum is saved next to it, and only the newest 7 backups are kept"
 step 05-backup-restore.txt 0 "dir=\$(mktemp -d); archive=\$(ls -1 /opt/company-app/backups/company-app_*.tar.gz | tail -1); ./linux/restore.sh \$archive \$dir && diff -r /opt/company-app/app \$dir/app && echo 'restore matches the live app'; code=\$?; rm -rf \$dir; exit \$code" \
-  "Restore the newest backup into a new folder and compare it with the live app"
+  "Prove the backup can really be restored" \
+  "The checksum is compared first, to make sure the backup file is not damaged // It is unpacked into a brand new empty folder, never over the live app // diff compares the restored copy with the live app. No differences means the restore works"
 
 part "ASSIGNMENT 3 (Networking): the firewall fault on this same app"
 step 06-networking.txt 0 "./networking/reproduce-firewall-fault.sh" \
-  "Break port 80/443 with a firewall rule, find it with tcpdump and iptables, fix it, retest"
+  "The story: SSH works but the website does not. Find out why" \
+  "A pretend user is built on its own small network (a network namespace joined by a virtual cable) // A firewall rule is added that quietly drops traffic to ports 80 and 443. SSH on port 22 is untouched // Evidence: the user's request times out, and tcpdump shows the request (SYN) arriving but no reply (SYN-ACK) going back. So it is not DNS and not the app. The server is dropping it // iptables lists the rule with a counter going up. Deleting the rule fixes it, by IP and by domain"
 
 # give the output files back to the person who ran sudo
 [ -n "$SUDO_USER" ] && chown -R $SUDO_USER: $OUT

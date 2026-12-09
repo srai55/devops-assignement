@@ -100,10 +100,11 @@ few seconds, does not enable the firewall or reboot, and the network lab rule on
 interface and is removed at the end. Use a lab machine, because it creates users and replaces the default
 NGINX site.
 
-**Two modes.** `sudo ./run-on-server.sh` runs everything automatically. `sudo ./run-on-server.sh --step`
-runs the same steps one at a time: before each command it says what the command does, shows the command,
-and waits for Enter. Then it shows every command the script runs inside (lines starting with `+`, such as
-`useradd` or `chmod`) followed by the real output. Use it to follow along or to explain the lab.
+**Modes.** `sudo ./run-on-server.sh` runs everything automatically. `sudo ./run-on-server.sh --step` runs the
+same steps one at a time. Before each command it explains in plain words what the step does and how it
+works inside, shows the command, waits for Enter, then shows the real output. `--step --trace` also shows the
+commands each script runs inside (lines starting with `+`). The same explanations are in
+[`lab-walkthrough.html`](lab-walkthrough.html).
 
 Each part can still be run alone, for example `sudo ./linux/setup-users.sh` or
 `sudo ./networking/reproduce-firewall-fault.sh`.
