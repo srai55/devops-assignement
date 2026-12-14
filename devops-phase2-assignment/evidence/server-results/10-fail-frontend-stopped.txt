@@ -1,0 +1,27 @@
+### Failure 1: frontend container is stopped
+
+# Break: stopping the frontend gives 502
+$ expect 200 /; dc stop frontend >/dev/null 2>&1; expect 502 /; expect 200 /api/health
+HTTP 200 from / (expected)
+HTTP 502 from / (expected)
+HTTP 200 from /api/health (expected)
+result=PASS exit=0
+
+# Investigate: status and logs
+$ dc ps -a --format '{{.Service}}  {{.Status}}' | has 'frontend +Exited'; dc logs --tail 3 frontend; dc logs --tail 3 nginx
+backend  Up 2 minutes (healthy)
+frontend  Exited (0) 11 seconds ago
+nginx  Up 2 minutes (healthy)
+postgres  Up 2 minutes (healthy)
+frontend-1  | GET /nope
+frontend-1  | GET /
+frontend-1  | GET /
+nginx-1  | 172.28.0.1 - - [14/Dec/2026:09:28:29 +0000] "GET / HTTP/1.1" 301 162 "-" "curl/8.5.0"
+nginx-1  | 172.28.0.1 - - [14/Dec/2026:09:29:06 +0000] "HEAD /api/health HTTP/1.1" 301 0 "-" "curl/8.5.0"
+nginx-1  | 172.28.0.1 - - [14/Dec/2026:09:29:06 +0000] "HEAD / HTTP/1.1" 301 0 "-" "curl/8.5.0"
+result=PASS exit=0
+
+# Fix and verify
+$ dc start frontend >/dev/null 2>&1; expect 200 /
+HTTP 200 from / (expected)
+result=PASS exit=0

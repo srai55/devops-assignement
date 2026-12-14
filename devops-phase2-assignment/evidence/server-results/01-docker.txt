@@ -1,0 +1,100 @@
+### Assignment 1: Docker images and containers
+
+# Both images build (multi-stage)
+$ docker build -q -t local/company-frontend:1 frontend; docker build -q -t local/company-backend:1 backend
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+
+sha256:576caac7937cec6aaf8872753c10718f6ba05abcee69894b18c09f48bf3acf75
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+
+sha256:d56138af48f189c8c6b362e6b2a73c86c60b2c7a4dccbe15f6e71f1b465e3bd3
+result=PASS exit=0
+
+# Image sizes
+$ docker images --format '{{.Repository}}:{{.Tag}}  {{.Size}}' | has company-
+local/company-backend:1  101MB
+local/company-frontend:1  239MB
+node:22-alpine  240MB
+python:3.12-alpine  74.9MB
+postgres:16-alpine  435MB
+nginx:1.28-alpine  93.4MB
+result=PASS exit=0
+
+# Challenge: a backend without its settings exits
+$ docker run -d --name a1-crash local/company-backend:1 >/dev/null; sleep 5; docker ps -a --filter name=a1-crash --format '{{.Names}}: {{.Status}}' | has 'Exited \(1\)'
+a1-crash: Exited (1) 4 seconds ago
+result=PASS exit=0
+
+# Investigate: the log and exit code give the reason
+$ docker logs a1-crash 2>&1 | has 'FATAL: missing environment variable'; docker inspect -f 'exit code={{.State.ExitCode}}' a1-crash | has 'exit code=1'
+FATAL: missing environment variable(s): DB_HOST, DB_NAME, DB_USER, DB_PASSWORD
+exit code=1
+result=PASS exit=0
+
+# Fix: with settings, a port and a restart policy it runs
+$ docker rm -f a1-crash >/dev/null; docker run -d --name a1-backend -p 127.0.0.1:15000:5000 --restart unless-stopped -e DB_HOST=db -e DB_NAME=x -e DB_USER=x -e DB_PASSWORD=x local/company-backend:1 >/dev/null; wait_url http://127.0.0.1:15000/api/health; curl -sS --noproxy '*' http://127.0.0.1:15000/api/health | has '"ok"'
+{"status":"ok","version":"1"}
+result=PASS exit=0
+
+# The frontend runs on its own and is healthy
+$ docker run -d --name a1-frontend -p 127.0.0.1:13000:3000 --restart unless-stopped local/company-frontend:1 >/dev/null; wait_health a1-frontend healthy; curl -sS --noproxy '*' http://127.0.0.1:13000/health | has ok
+a1-frontend is healthy
+ok
+result=PASS exit=0
+
+# Neither app runs as root
+$ for c in a1-frontend a1-backend; do docker exec $c id; [ $(docker exec $c id -u) -ne 0 ]; done
+uid=1000(node) gid=1000(node) groups=1000(node)
+uid=100(app) gid=101(app) groups=101(app)
+result=PASS exit=0
+
+# Status, logs, resource use
+$ docker ps --filter name=a1- --format '{{.Names}}  {{.Status}}  {{.Ports}}'; docker logs --tail 3 a1-frontend; docker stats --no-stream a1-frontend a1-backend
+a1-frontend  Up 14 seconds (healthy)  127.0.0.1:13000->3000/tcp
+a1-backend  Up 19 seconds (health: starting)  127.0.0.1:15000->5000/tcp
+frontend listening on 3000
+CONTAINER ID   NAME          CPU %     MEM USAGE / LIMIT   MEM %     NET I/O          BLOCK I/O   PIDS
+7ddf0e6c409e   a1-frontend   0.00%     11.08MiB / 7.6GiB   0.14%     1.19kB / 610B    0B / 0B     7
+3020a2108ace   a1-backend    2.37%     48.28MiB / 7.6GiB   0.62%     3.1kB / 1.73kB   0B / 0B     3
+result=PASS exit=0
+
+# Stop, start, restart, remove
+$ docker stop a1-frontend; [ $(docker inspect -f '{{.State.Status}}' a1-frontend) = exited ]; docker start a1-frontend; wait_url http://127.0.0.1:13000/health; docker restart a1-frontend; wait_url http://127.0.0.1:13000/health; docker rm -f a1-frontend a1-backend; [ -z "$(docker ps -aq --filter name=a1-)" ]
+a1-frontend
+a1-frontend
+a1-frontend
+a1-frontend
+a1-backend
+result=PASS exit=0
+
+# Images push to a registry (local practice registry; Docker Hub: deployment.sh push)
+$ docker run -d --name registry-lab -p 127.0.0.1:5001:5000 registry:2 >/dev/null; wait_url http://127.0.0.1:5001/v2/; for i in local/company-frontend:1 local/company-backend:1; do n=127.0.0.1:5001/${i#*/}; docker tag $i $n; docker push -q $n; done; curl -sS --noproxy '*' http://127.0.0.1:5001/v2/_catalog | has 'company-backend.*company-frontend'; docker rm -f registry-lab >/dev/null
+Unable to find image 'registry:2' locally
+2: Pulling from library/registry
+6d464ea18732: Pulling fs layer
+bbbdd6c6894b: Pulling fs layer
+8e82f80af0de: Pulling fs layer
+44cf07d57ee4: Pulling fs layer
+3493bf46cdec: Pulling fs layer
+3493bf46cdec: Download complete
+6d464ea18732: Download complete
+8e82f80af0de: Download complete
+bbbdd6c6894b: Download complete
+44cf07d57ee4: Download complete
+44cf07d57ee4: Pull complete
+bbbdd6c6894b: Pull complete
+32a76c78501f: Download complete
+8e82f80af0de: Pull complete
+3493bf46cdec: Pull complete
+6d464ea18732: Pull complete
+b537bf6d1146: Download complete
+Digest: sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+Status: Downloaded newer image for registry:2
+127.0.0.1:5001/company-frontend:1
+127.0.0.1:5001/company-backend:1
+{"repositories":["company-backend","company-frontend"]}
+result=PASS exit=0

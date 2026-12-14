@@ -1,0 +1,96 @@
+### Test suite against the running application
+
+# All tests pass
+$ bash tests/run-tests.sh
+
+== Containers
+PASS  nginx is running and healthy
+PASS  nginx restarts unless stopped
+PASS  nginx cannot gain new privileges
+PASS  frontend is running and healthy
+PASS  frontend restarts unless stopped
+PASS  frontend cannot gain new privileges
+PASS  backend is running and healthy
+PASS  backend restarts unless stopped
+PASS  backend cannot gain new privileges
+PASS  postgres is running and healthy
+PASS  postgres restarts unless stopped
+PASS  postgres cannot gain new privileges
+PASS  frontend process is not root
+PASS  backend process is not root
+PASS  NGINX config and certificate mounts are read-only
+PASS  database data is on the named volume
+
+== Exposure and networks
+PASS  only NGINX publishes ports
+PASS  only ports 80 and 443 are published
+PASS  port 3000 is closed on the machine's network IP
+PASS  port 5000 is closed on the machine's network IP
+PASS  port 5432 is closed on the machine's network IP
+PASS  database network has no route outside
+PASS  only backend and postgres are on the database network
+PASS  frontend reaches backend by name
+PASS  frontend cannot even resolve the database
+PASS  NGINX cannot resolve the database
+
+== API: normal use
+PASS  health says ok
+PASS  ready says the database is connected
+PASS  a saved message returns 201
+PASS  the same message can be read back
+PASS  200 characters are accepted
+PASS  SQL in a message is stored as text
+
+== API: bad input is refused, never a server error
+PASS  empty text gives 400
+PASS  only spaces gives 400
+PASS  missing text gives 400
+PASS  201 characters gives 400
+PASS  a number as text gives 400
+PASS  a list as body gives 400
+PASS  a string as body gives 400
+PASS  broken JSON gives 400
+PASS  a NUL character gives 400
+PASS  an invalid unicode character gives 400
+PASS  very deeply nested JSON gives 400
+PASS  DELETE gives 405
+PASS  an unknown API path gives 404
+PASS  an unknown page gives 404
+PASS  a 2 MB body gives 413
+PASS  a body under the limit is not refused by size
+
+== HTTPS
+PASS  the certificate is valid for the name (checked, not skipped)
+PASS  the certificate does not expire within 7 days
+PASS  TLS 1.2 works
+PASS  TLS 1.1 is refused by the server
+PASS  HTTP redirects with 301 to HTTPS
+PASS  a fake Host header cannot redirect elsewhere
+PASS  security headers are present on /
+PASS  security headers are present on /api/health
+PASS  security headers are present on /api/nope
+PASS  security headers are present on /nope
+PASS  no version number in the Server header or error pages
+
+== IP allowlist
+PASS  admin works from this machine
+PASS  admin is 403 from another IP
+PASS  a fake X-Forwarded-For does not get in
+PASS  the allowlist also covers //api//admin/status
+PASS  the allowlist also covers /api/%61dmin/status
+PASS  the allowlist also covers /api/x/../admin/status
+
+== Proxy headers and logs
+PASS  the backend receives the real client IP
+PASS  a client cannot fake X-Real-IP
+PASS  the backend is told the request was HTTPS
+PASS  a request appears in the access log
+
+== Secrets
+PASS  no password in the settings or history of local/company-frontend:1
+PASS  no .env or private key inside local/company-frontend:1
+PASS  no password in the settings or history of local/company-backend:1
+PASS  no .env or private key inside local/company-backend:1
+
+RESULT: 73 passed, 0 failed
+result=PASS exit=0

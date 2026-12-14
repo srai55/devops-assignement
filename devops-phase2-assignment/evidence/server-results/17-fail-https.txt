@@ -1,0 +1,37 @@
+### Failure 8: HTTPS stops working after a certificate change
+
+# Break: a key that does not match the certificate
+$ expect 200 /api/health; openssl genrsa -out $KEY 2048 2>/dev/null; dc restart nginx >/dev/null 2>&1 || true; wait_restarts $(dc ps -aq nginx); refused . curl -ksS --noproxy '*' -m 5 https://127.0.0.1/
+HTTP 200 from /api/health (expected)
+curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to 127.0.0.1:443 
+result=PASS exit=0
+
+# Investigate: restart loop, and the log gives the reason
+$ docker inspect -f 'restarts={{.RestartCount}}' $(dc ps -aq nginx); dc logs --tail 20 nginx | has 'key values mismatch'
+restarts=5
+nginx-1  | /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+nginx-1  | /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+nginx-1  | /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+nginx-1  | 10-listen-on-ipv6-by-default.sh: info: /etc/nginx/conf.d/default.conf is not a file or does not exist
+nginx-1  | /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+nginx-1  | /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+nginx-1  | /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+nginx-1  | /docker-entrypoint.sh: Configuration complete; ready for start up
+nginx-1  | 2026/12/14 09:32:45 [emerg] 1#1: SSL_CTX_use_PrivateKey("/etc/nginx/certs/app.company.test.key") failed (SSL: error:05800074:x509 certificate routines::key values mismatch)
+nginx-1  | nginx: [emerg] SSL_CTX_use_PrivateKey("/etc/nginx/certs/app.company.test.key") failed (SSL: error:05800074:x509 certificate routines::key values mismatch)
+nginx-1  | /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+nginx-1  | /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+nginx-1  | /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+nginx-1  | 10-listen-on-ipv6-by-default.sh: info: /etc/nginx/conf.d/default.conf is not a file or does not exist
+nginx-1  | /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+nginx-1  | /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+nginx-1  | /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+nginx-1  | /docker-entrypoint.sh: Configuration complete; ready for start up
+nginx-1  | 2026/12/14 09:32:47 [emerg] 1#1: SSL_CTX_use_PrivateKey("/etc/nginx/certs/app.company.test.key") failed (SSL: error:05800074:x509 certificate routines::key values mismatch)
+nginx-1  | nginx: [emerg] SSL_CTX_use_PrivateKey("/etc/nginx/certs/app.company.test.key") failed (SSL: error:05800074:x509 certificate routines::key values mismatch)
+result=PASS exit=0
+
+# Fix and verify
+$ cat $TMPD/key > $KEY; dc up -d --force-recreate --no-deps --wait nginx >/dev/null 2>&1; expect 200 /api/ready
+HTTP 200 from /api/ready (expected)
+result=PASS exit=0

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>DevOps assignments dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#1d2433;--mut:#5b6478;--line:#dfe3ec;--acc:#1f6feb;--bg:#f6f7fb;--ok:#14612b;--okbg:#dcf5e3}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1000px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:32px;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:18px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+.card.soon{background:transparent;border-style:dashed;color:var(--mut)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;background:var(--okbg);color:var(--ok);margin-bottom:8px}
+.tag.soon{background:#eef1f8;color:var(--mut)}
+h2{font-size:21px;margin:0 0 4px}
+.topic{color:var(--mut);margin:0 0 14px;font-size:15px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.btns a{background:var(--acc);color:#fff;text-decoration:none;padding:8px 13px;border-radius:8px;font-weight:600;font-size:14px}
+.btns a.alt{background:#fff;color:var(--acc);border:1px solid var(--acc)}
+ol{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+li b{flex:none;min-width:34px;height:26px;border-radius:13px;background:#eef1f8;color:var(--acc);display:grid;place-items:center;font-size:13px}
+li span{font-size:14px;color:var(--mut)}
+li a{color:var(--ink);font-weight:600;text-decoration:none;font-size:15px;display:block}
+li a:hover{color:var(--acc)}
+.note{font-size:13px;color:var(--mut);margin:22px 0 0}
+code{background:#eef1f8;padding:1px 5px;border-radius:4px;font-size:.9em}
+</style>
+<main>
+<h1>DevOps assignments</h1>
+<p class="sub">One place to open every phase: the live app, the step-by-step walkthrough, the real test output and each assignment.</p>
+
+<div class="grid">
+
+<div class="card">
+  <span class="tag">Phase 1 done</span>
+  <h2>Phase 1</h2>
+  <p class="topic">Linux, Bash, networking, NGINX reverse proxy and HTTPS</p>
+  <div class="btns">
+    <a href="devops-phase1-assignment/lab-walkthrough.html">Walkthrough</a>
+    <a class="alt" href="devops-phase1-assignment/lab-two-machines.html">Client and Server view</a>
+    <a class="alt" href="devops-phase1-assignment/README.md">README</a>
+    <a class="alt" href="https://localhost/" target="_blank">Live app</a>
+  </div>
+  <ol>
+    <li><b>A1</b><div><a href="devops-phase1-assignment/linux/permissions.md">Linux administration</a><span>users, groups, permissions, disk, backups</span></div></li>
+    <li><b>A2</b><div><a href="devops-phase1-assignment/bash/README.md">Bash automation</a><span>health-check script and cron</span></div></li>
+    <li><b>A3</b><div><a href="devops-phase1-assignment/networking/troubleshooting-report.md">Networking troubleshooting</a><span>tcpdump, DNS, firewall report</span></div></li>
+    <li><b>A4</b><div><a href="devops-phase1-assignment/nginx/troubleshooting.md">NGINX reverse proxy</a><span>502, 403, domain and restart problems</span></div></li>
+    <li><b>A5</b><div><a href="devops-phase1-assignment/nginx/ssl-setup.md">NGINX security</a><span>HTTPS, headers, allowlist, safe rollback</span></div></li>
+  </ol>
+</div>
+
+<div class="card">
+  <span class="tag">Phase 2 done</span>
+  <h2>Phase 2</h2>
+  <p class="topic">Docker, Docker Compose and NGINX</p>
+  <div class="btns">
+    <a href="devops-phase2-assignment/lab-walkthrough.html">Walkthrough</a>
+    <a class="alt" href="devops-phase2-assignment/README.md">README</a>
+    <a class="alt" href="https://localhost/" target="_blank">Live app</a>
+    <a class="alt" href="devops-phase2-assignment/evidence/server-results/">Evidence</a>
+  </div>
+  <ol>
+    <li><b>A1</b><div><a href="devops-phase2-assignment/documentation/architecture.md">Docker images and containers</a><span>multi-stage, non-root, health checks</span></div></li>
+    <li><b>A2</b><div><a href="devops-phase2-assignment/documentation/docker-networking.md">Networking and storage</a><span>networks, DNS, volumes</span></div></li>
+    <li><b>A3</b><div><a href="devops-phase2-assignment/docker/docker-compose.yml">Docker Compose</a><span>frontend, API, PostgreSQL, NGINX</span></div></li>
+    <li><b>A4</b><div><a href="devops-phase2-assignment/nginx/configurations/app.conf">NGINX reverse proxy</a><span>headers, logs, 502/503 pages</span></div></li>
+    <li><b>A5</b><div><a href="devops-phase2-assignment/documentation/ssl-setup.md">HTTPS and security</a><span>certificate, headers, safe config changes</span></div></li>
+    <li><b>!</b><div><a href="devops-phase2-assignment/documentation/troubleshooting.md">Troubleshooting</a><span>eight failures, each diagnosed and fixed</span></div></li>
+  </ol>
+</div>
+
+<div class="card soon">
+  <span class="tag soon">Next</span>
+  <h2>Phase 3</h2>
+  <p class="topic">Not started. When it exists it gets its own <code>devops-phase3-assignment/</code> folder and a card here.</p>
+</div>
+
+</div>
+
+<p class="note">Both phases serve their live app on <code>https://localhost/</code>, so run one at a time.
+Phase 1: <code>cd devops-phase1-assignment &amp;&amp; sudo ./run-on-server.sh</code>.
+Phase 2: <code>cd devops-phase2-assignment &amp;&amp; sudo bash scripts/deployment.sh up</code>.
+The certificate is self-signed, so the browser warns: choose Advanced, then Continue.
+To add a phase, copy a card above and change the links.</p>
+</main>
+</html>

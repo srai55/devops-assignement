@@ -1,5 +1,8 @@
 # DevOps assignments
 
+**Start here: open [index.html](index.html) in a browser.** It is a dashboard with every phase, its
+walkthrough, the live app and each assignment.
+
 One repo for all the DevOps assignment phases. Each phase is a self-contained folder with its own
 README, scripts, documentation and evidence.
 
