@@ -1,0 +1,5 @@
+# Mistake on purpose: a required setting is empty, so the backend exits again and again.
+services:
+  backend:
+    environment:
+      DB_PASSWORD: ""
