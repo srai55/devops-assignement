@@ -44,7 +44,7 @@ The links work while the lab is running: <code>sudo bash scripts/deployment.sh u
 <div class="box"><strong>Run everything with one command</strong><pre>sudo bash run-on-server.sh   # output saved in evidence/server-results/</pre>
 <span style="color:var(--mut);font-size:14px">Prints "All steps passed" only if every step gave the expected result.</span></div>
 <div class="tog"><button id="b1" onclick="show('overview')">Overview</button><button id="b2" onclick="show('steps')">Step by step</button></div>
-<div class="tog"><input id="q" placeholder="Search steps" oninput="draw()"> <label><input type="checkbox" id="bad" onchange="draw()"> only failures</label></div>
+<div class="tog"><input id="q" aria-label="Search steps" placeholder="Search steps" oninput="draw()"> <label><input type="checkbox" id="bad" onchange="draw()"> only failures</label></div>
 <div id="overview" class="view"></div>
 <div id="steps" class="view"></div>
 <script>
