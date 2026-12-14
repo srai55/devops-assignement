@@ -1,0 +1,11 @@
+# Copy kept here to match the suggested layout. Docker only reads the .dockerignore
+# inside each build folder: ../frontend/.dockerignore and ../backend/.dockerignore
+.git
+.env
+*.log
+*.md
+Dockerfile
+.dockerignore
+__pycache__/
+node_modules/
+dist/

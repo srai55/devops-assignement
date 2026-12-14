@@ -1,0 +1,17 @@
+.env
+*.key
+*.pem
+*.crt
+*.log
+*.tar
+*.tar.gz
+__pycache__/
+node_modules/
+nginx/certs/*
+!nginx/certs/.gitkeep
+# interview notes stay on my machine
+EXPLAINER.md
+*.bak
+# local leftovers that the scripts keep instead of deleting
+nginx/configurations/maintenance.off
+evidence/server-results/previous-*/

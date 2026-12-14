@@ -1,0 +1,6 @@
+# Mistake on purpose: ports are bound to 127.0.0.1, so other machines cannot connect.
+services:
+  nginx:
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"

@@ -1,0 +1,7 @@
+# Mistake on purpose: the database is started on a different (empty) volume.
+services:
+  postgres:
+    volumes:
+      - wrongdata:/var/lib/postgresql/data
+volumes:
+  wrongdata:
