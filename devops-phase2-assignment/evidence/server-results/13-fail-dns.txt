@@ -1,0 +1,18 @@
+### Failure 4: NGINX cannot resolve the backend
+
+# Break: backend removed from the front network
+$ expect 200 /api/health; docker network disconnect company-app_frontnet $(dc ps -q backend); sleep 12; expect 502 /api/health
+HTTP 200 from /api/health (expected)
+HTTP 502 from /api/health (expected)
+result=PASS exit=0
+
+# Investigate: DNS and network membership
+$ http '/api/health?f4=run1797240227' >/dev/null; sleep 1; dc exec -T nginx cat /var/log/nginx/app/error.log | grep 'f4=run1797240227' | has 'could not be resolved'; docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' company-app_frontnet | lacks company-app-backend-1
+2026/12/14 09:30:53 [error] 307#307: *242 backend could not be resolved (3: Host not found), client: 172.28.0.1, server: app.company.test, request: "GET /api/health?f4=run1797240227 HTTP/1.1", host: "app.company.test"
+company-app-frontend-1 company-app-nginx-1 
+result=PASS exit=0
+
+# Fix: recreate so it rejoins with its service name
+$ dc up -d --no-deps --force-recreate --wait backend >/dev/null 2>&1; expect 200 /api/health
+HTTP 200 from /api/health (expected)
+result=PASS exit=0

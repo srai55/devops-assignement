@@ -1,0 +1,27 @@
+### Assignment 3: Docker Compose
+
+# The Compose file is valid
+$ dc config -q; echo valid
+valid
+result=PASS exit=0
+
+# All four services start and become healthy
+$ dc up -d --build --wait >/dev/null 2>&1; dc ps --format '{{.Service}}  {{.Status}}  {{.Ports}}'; [ $(dc ps --format '{{.Status}}' | grep -c '(healthy)') -eq 4 ]
+backend  Up 18 seconds (healthy)  5000/tcp
+frontend  Up 24 seconds (healthy)  3000/tcp
+nginx  Up 12 seconds (healthy)  0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp
+postgres  Up 24 seconds (healthy)  5432/tcp
+result=PASS exit=0
+
+# Data survives removing and recreating everything
+$ expect 200 /api/ready; http /api/messages -H 'Content-Type: application/json' -d '{"text":"run1797240227 compose"}' | has 'run1797240227 compose'; dc down >/dev/null 2>&1; [ -z "$(dc ps -aq)" ]; dc up -d --wait >/dev/null 2>&1; http /api/messages | has 'run1797240227 compose'
+HTTP 200 from /api/ready (expected)
+{"id":1,"text":"run1797240227 compose"}
+[{"id":1,"text":"run1797240227 compose"}]
+result=PASS exit=0
+
+# Updating the backend leaves the other containers alone
+$ others() { docker inspect -f '{{.Name}} {{.Id}} {{.State.StartedAt}}' $(dc ps -q nginx frontend postgres); }; before=$(others); old=$(dc ps -q backend); dc up -d --no-deps --build --force-recreate backend >/dev/null 2>&1; [ "$before" = "$(others)" ]; [ $(dc ps -q backend) != $old ]; echo 'only the backend was recreated'; expect 200 /api/ready
+only the backend was recreated
+HTTP 200 from /api/ready (expected)
+result=PASS exit=0

@@ -1,0 +1,63 @@
+### Assignment 4: NGINX reverse proxy
+
+# Only NGINX publishes ports
+$ out=$(dc ps --format '{{.Service}}: {{.Ports}}'); echo "$out"; [ "$(grep -- '->' <<<"$out" | cut -d: -f1)" = nginx ]
+backend: 5000/tcp
+frontend: 3000/tcp
+nginx: 0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp
+postgres: 5432/tcp
+result=PASS exit=0
+
+# Frontend through NGINX
+$ expect 200 /; http / | has '<h1>Company App</h1>'
+HTTP 200 from / (expected)
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Company App</title>
+</head>
+<body>
+  <h1>Company App</h1>
+  <p>Backend: <b id="status">checking...</b></p>
+  <form id="form">
+    <input id="text" maxlength="200" placeholder="Write a message" required>
+    <button>Save</button>
+  </form>
+  <ul id="list"></ul>
+  <script src="/app.js"></script>
+  <small>Built 2026-12-14T08:27:17.076Z</small>
+</body>
+</html>
+result=PASS exit=0
+
+# API through NGINX
+$ expect 200 /api/ready; http /api/ready | has connected
+HTTP 200 from /api/ready (expected)
+{"database":"connected","status":"ok"}
+result=PASS exit=0
+
+# Client IP and headers reach the backend
+$ http /api/whoami | has '"X-Real-IP": *"172.28.0.1"'; http /api/whoami | has '"X-Forwarded-Proto": *"https"'
+{"Host":"app.company.test","X-Forwarded-For":"172.28.0.1","X-Forwarded-Proto":"https","X-Real-IP":"172.28.0.1"}
+{"Host":"app.company.test","X-Forwarded-For":"172.28.0.1","X-Forwarded-Proto":"https","X-Real-IP":"172.28.0.1"}
+result=PASS exit=0
+
+# Separate access and error logs
+$ http '/api/health?mark=run1797240227' >/dev/null; sleep 1; dc exec -T nginx cat /var/log/nginx/app/access.log | grep 'mark=run1797240227' | has 'upstream_status=200'; dc exec -T nginx ls -l /var/log/nginx/app | has error.log
+172.28.0.1 [14/Dec/2026:09:28:05 +0000] "GET /api/health?mark=run1797240227 HTTP/1.1" 200 upstream=172.28.0.3:5000 upstream_status=200 time=0.004 "curl/8.5.0"
+total 4
+-rw-r--r--    1 root     root          1540 Dec 14 09:28 access.log
+-rw-r--r--    1 root     root             0 Dec 14 09:27 error.log
+result=PASS exit=0
+
+# Custom 503 page (maintenance mode)
+$ touch nginx/configurations/maintenance.on; expect 503 /; http / | has '<h1>503 Service Unavailable</h1>'; mv -f nginx/configurations/maintenance.on nginx/configurations/maintenance.off; expect 200 /
+HTTP 503 from / (expected)
+<!doctype html>
+<meta charset="utf-8">
+<title>503 Service Unavailable</title>
+<h1>503 Service Unavailable</h1>
+<p>The site is under maintenance. Please try again shortly.</p>
+HTTP 200 from / (expected)
+result=PASS exit=0

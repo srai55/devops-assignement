@@ -1,0 +1,26 @@
+### Failure 7: application is not reachable from outside
+
+# Break: ports bound to 127.0.0.1 only
+$ [ -n "$LAN_IP" ]; curl -fksS --noproxy '*' -m 5 https://$LAN_IP/api/health; echo; dc -f docker/failures/local-only.yml up -d --no-deps --wait nginx >/dev/null 2>&1; refused 'Failed to connect|timed out|refused' curl -ksS --noproxy '*' -m 5 https://$LAN_IP/api/health; expect 200 /api/health
+{"status":"ok","version":"1"}
+
+curl: (7) Failed to connect to 172.17.25.212 port 443 after 1 ms: Couldn't connect to server
+HTTP 200 from /api/health (expected)
+result=PASS exit=0
+
+# Investigate: what is listening, and where
+$ docker port $(dc ps -q nginx) | has '443/tcp -> 127.0.0.1:443'; ss -ltn | grep -E ':(80|443)\s'
+80/tcp -> 127.0.0.1:80
+443/tcp -> 127.0.0.1:443
+LISTEN 0      4096        127.0.0.1:80         0.0.0.0:*          
+LISTEN 0      4096        127.0.0.1:443        0.0.0.0:*          
+result=PASS exit=0
+
+# Fix and verify on the machine's real IP
+$ dc up -d --no-deps --wait nginx >/dev/null 2>&1; docker port $(dc ps -q nginx) | has '443/tcp -> 0.0.0.0:443'; curl -fksS --noproxy '*' -m 5 https://$LAN_IP/api/health
+80/tcp -> 0.0.0.0:80
+80/tcp -> [::]:80
+443/tcp -> 0.0.0.0:443
+443/tcp -> [::]:443
+{"status":"ok","version":"1"}
+result=PASS exit=0
