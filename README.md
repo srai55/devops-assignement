@@ -254,3 +254,7 @@ actual restart), `ufw` on this lab machine, access from a second machine, and a 
 
 No keys, passwords or backup archives are in the repo (see `.gitignore`). Scripts are committed as
 executable.
+
+## Phase 2
+
+The Docker, Docker Compose and NGINX assignment is in [devops-phase2-assignment/](devops-phase2-assignment/README.md).

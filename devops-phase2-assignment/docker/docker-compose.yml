@@ -1,0 +1,80 @@
+name: company-app
+
+services:
+  nginx:
+    image: nginx:1.28-alpine
+    ports:                          # the ONLY published ports in the whole project
+      - "80:80"
+      - "443:443"
+    volumes:                        # all read-only (:ro), except the log folder
+      - ../nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../nginx/configurations:/etc/nginx/conf.d:ro
+      - ../nginx/html:/usr/share/nginx/errors:ro
+      - ../nginx/certs:/etc/nginx/certs:ro
+      - nginx-logs:/var/log/nginx/app
+    networks: [frontnet]
+    depends_on:
+      frontend: { condition: service_healthy }
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/nginx-health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+
+  frontend:
+    build: ../frontend
+    image: ${DOCKERHUB_USER:-local}/company-frontend:${APP_VERSION:-1}
+    environment:
+      BACKEND_URL: http://backend:5000
+    networks: [frontnet]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+
+  backend:
+    build: ../backend
+    image: ${DOCKERHUB_USER:-local}/company-backend:${APP_VERSION:-1}
+    environment:
+      DB_HOST: postgres             # the service name, never an IP
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:?set POSTGRES_DB in docker/.env}
+      DB_USER: ${POSTGRES_USER:?set POSTGRES_USER in docker/.env}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in docker/.env}
+      APP_VERSION: ${APP_VERSION:-1}
+    networks: [frontnet, backnet]   # the only service on both networks
+    depends_on:
+      postgres: { condition: service_healthy }   # wait until the database accepts connections
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # data lives here, not in the container
+    networks: [backnet]             # no "ports:", so it is not reachable from outside
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  frontnet:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24     # fixed, so the IP allowlist can name the gateway
+          gateway: 172.28.0.1
+  backnet:
+    internal: true                  # no route to the outside world
+
+volumes:
+  pgdata:
+  nginx-logs:

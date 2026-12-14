@@ -1,0 +1,9 @@
+.git
+.env
+*.log
+*.md
+Dockerfile
+.dockerignore
+__pycache__/
+node_modules/
+dist/
