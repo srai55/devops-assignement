@@ -47,6 +47,10 @@ database volume when it starts (it asks first; `--yes` skips the question). No f
 deleted: older results and NGINX config backups are kept. If you stop it halfway,
 it puts the config, certificate key and containers back.
 
+**In the browser:** open [lab-walkthrough.html](lab-walkthrough.html) for every step with its real output. It is
+generated from `evidence/server-results/` by `python3 scripts/build-walkthrough.py`, so re-run that after the lab.
+Last full run on Ubuntu 24.04 (WSL2): 72 of 72 steps passed, 73 of 73 checks in the test suite.
+
 ## Tests
 
 ```bash

@@ -1,0 +1,89 @@
+### Assignment 5: HTTPS and security
+
+# HTTP is redirected to HTTPS
+$ curl -sSI --noproxy '*' http://127.0.0.1/ | tr -d '\r' | has '^Location: https://app.company.test/$'
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Mon, 14 Dec 2026 09:28:08 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://app.company.test/
+result=PASS exit=0
+
+# Security headers, and no version number
+$ h=$(http / -D - -o /dev/null | tr -d '\r'); echo "$h"; for x in Strict-Transport-Security X-Content-Type-Options X-Frame-Options Referrer-Policy Content-Security-Policy; do grep -q "^$x:" <<<"$h"; done; grep -qx 'Server: nginx' <<<"$h"
+HTTP/1.1 200 OK
+Server: nginx
+Date: Mon, 14 Dec 2026 09:28:08 GMT
+Content-Type: text/html
+Transfer-Encoding: chunked
+Connection: keep-alive
+Strict-Transport-Security: max-age=31536000
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+result=PASS exit=0
+
+# The certificate is for the right name and not expired
+$ openssl x509 -in nginx/certs/app.company.test.crt -noout -subject -dates -ext subjectAltName | has 'DNS:app.company.test'; openssl x509 -in nginx/certs/app.company.test.crt -noout -checkend 0
+subject=CN = app.company.test
+notBefore=Dec 14 08:26:30 2026 GMT
+notAfter=Dec 14 08:26:30 2027 GMT
+X509v3 Subject Alternative Name: 
+    DNS:app.company.test
+Certificate will not expire
+result=PASS exit=0
+
+# A 2 MB request is refused (limit 1 MB)
+$ head -c 2000000 /dev/zero | http /api/messages --data-binary @- -o /dev/null -w 'HTTP %{http_code}\n' | has 'HTTP 413'
+HTTP 413
+result=PASS exit=0
+
+# Admin endpoint works from an allowed IP
+$ expect 200 /api/admin/status
+HTTP 200 from /api/admin/status (expected)
+result=PASS exit=0
+
+# Admin endpoint is 403 from another IP
+$ refused '403 Forbidden' dc exec -T frontend wget -qO- --no-check-certificate https://nginx/api/admin/status
+wget: server returned error: HTTP/1.1 403 Forbidden
+result=PASS exit=0
+
+# The config is valid
+$ dc exec -T nginx nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+result=PASS exit=0
+
+# A config with a syntax error is rejected and rolled back
+$ cp $CONF $TMPD/before; sed 's/proxy_send_timeout    30s;/proxy_send_timeout    30s/' $CONF > $TMPD/broken.conf; refused 'FAILED: putting the old config back' bash scripts/apply-nginx.sh $TMPD/broken.conf; cmp $TMPD/before $CONF; expect 200 /api/ready
+2026/12/14 09:28:13 [emerg] 77#77: invalid number of arguments in "proxy_send_timeout" directive in /etc/nginx/conf.d/app.conf:40
+nginx: [emerg] invalid number of arguments in "proxy_send_timeout" directive in /etc/nginx/conf.d/app.conf:40
+nginx: configuration file /etc/nginx/nginx.conf test failed
+FAILED: putting the old config back
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+2026/12/14 09:28:15 [notice] 89#89: signal process started
+HTTP 200 from /api/ready (expected)
+result=PASS exit=0
+
+# A valid config that breaks the site is also rolled back
+$ cp $CONF $TMPD/before; sed 's/backend:5000/backend:5001/' $CONF > $TMPD/wrong.conf; refused 'FAILED: putting the old config back' bash scripts/apply-nginx.sh $TMPD/wrong.conf; cmp $TMPD/before $CONF; expect 200 /api/ready
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+2026/12/14 09:28:18 [notice] 126#126: signal process started
+FAILED: putting the old config back
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+2026/12/14 09:28:30 [notice] 159#159: signal process started
+HTTP 200 from /api/ready (expected)
+result=PASS exit=0
+
+# A missing file changes nothing
+$ refused 'Cannot read' bash scripts/apply-nginx.sh $TMPD/no-such-file; expect 200 /api/ready
+cat: /tmp/tmp.H4BESX7p1H/no-such-file: No such file or directory
+Cannot read /tmp/tmp.H4BESX7p1H/no-such-file
+HTTP 200 from /api/ready (expected)
+result=PASS exit=0

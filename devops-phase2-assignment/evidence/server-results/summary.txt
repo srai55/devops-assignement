@@ -1,0 +1,72 @@
+PASS  00-environment.txt  Which machine and which versions
+PASS  01-docker.txt  Both images build (multi-stage)
+PASS  01-docker.txt  Image sizes
+PASS  01-docker.txt  Challenge: a backend without its settings exits
+PASS  01-docker.txt  Investigate: the log and exit code give the reason
+PASS  01-docker.txt  Fix: with settings, a port and a restart policy it runs
+PASS  01-docker.txt  The frontend runs on its own and is healthy
+PASS  01-docker.txt  Neither app runs as root
+PASS  01-docker.txt  Status, logs, resource use
+PASS  01-docker.txt  Stop, start, restart, remove
+PASS  01-docker.txt  Images push to a registry (local practice registry; Docker Hub: deployment.sh push)
+PASS  02-networking-volumes.txt  Create a network and a volume
+PASS  02-networking-volumes.txt  PostgreSQL runs without a published port
+PASS  02-networking-volumes.txt  Backend and frontend run on the same network
+PASS  02-networking-volumes.txt  Frontend reaches backend by name; backend reaches the database
+PASS  02-networking-volumes.txt  Docker DNS turns a container name into an IP
+PASS  02-networking-volumes.txt  Save a record
+PASS  02-networking-volumes.txt  The database container is removed and recreated
+PASS  02-networking-volumes.txt  The record is still there, because it lives in the volume
+PASS  02-networking-volumes.txt  Disconnected from the network, the database is unreachable (503)
+PASS  02-networking-volumes.txt  Connected again, it works
+PASS  02-networking-volumes.txt  Backend starts while the database is down: it stays up but is not ready
+PASS  02-networking-volumes.txt  Database starts: the backend recovers by itself
+PASS  02-networking-volumes.txt  Bridge network (own IP) compared with host network (the machine's IPs)
+PASS  02-networking-volumes.txt  Clean up the manual containers
+PASS  03-compose.txt  The Compose file is valid
+PASS  03-compose.txt  All four services start and become healthy
+PASS  03-compose.txt  Data survives removing and recreating everything
+PASS  03-compose.txt  Updating the backend leaves the other containers alone
+PASS  04-nginx.txt  Only NGINX publishes ports
+PASS  04-nginx.txt  Frontend through NGINX
+PASS  04-nginx.txt  API through NGINX
+PASS  04-nginx.txt  Client IP and headers reach the backend
+PASS  04-nginx.txt  Separate access and error logs
+PASS  04-nginx.txt  Custom 503 page (maintenance mode)
+PASS  05-security.txt  HTTP is redirected to HTTPS
+PASS  05-security.txt  Security headers, and no version number
+PASS  05-security.txt  The certificate is for the right name and not expired
+PASS  05-security.txt  A 2 MB request is refused (limit 1 MB)
+PASS  05-security.txt  Admin endpoint works from an allowed IP
+PASS  05-security.txt  Admin endpoint is 403 from another IP
+PASS  05-security.txt  The config is valid
+PASS  05-security.txt  A config with a syntax error is rejected and rolled back
+PASS  05-security.txt  A valid config that breaks the site is also rolled back
+PASS  05-security.txt  A missing file changes nothing
+PASS  06-tests.txt  All tests pass
+PASS  10-fail-frontend-stopped.txt  Break: stopping the frontend gives 502
+PASS  10-fail-frontend-stopped.txt  Investigate: status and logs
+PASS  10-fail-frontend-stopped.txt  Fix and verify
+PASS  11-fail-backend-502.txt  Break: NGINX points to the wrong port
+PASS  11-fail-backend-502.txt  Investigate: backend is healthy, NGINX says connection refused on 5001
+PASS  11-fail-backend-502.txt  Fix and verify
+PASS  12-fail-data-lost.txt  Break: database recreated on the wrong volume, data is gone
+PASS  12-fail-data-lost.txt  Investigate: another volume is mounted, the old one still exists
+PASS  12-fail-data-lost.txt  Fix and verify: the data is back
+PASS  13-fail-dns.txt  Break: backend removed from the front network
+PASS  13-fail-dns.txt  Investigate: DNS and network membership
+PASS  13-fail-dns.txt  Fix: recreate so it rejoins with its service name
+PASS  14-fail-db-connect.txt  Break: a wrong password gives 503
+PASS  14-fail-db-connect.txt  Investigate: database ready, name resolves, password rejected
+PASS  14-fail-db-connect.txt  Fix and verify
+PASS  15-fail-restart-loop.txt  Break: an empty required setting makes it restart again and again
+PASS  15-fail-restart-loop.txt  Investigate: restart count, exit code, logs
+PASS  15-fail-restart-loop.txt  Fix and verify
+PASS  15-fail-restart-loop.txt  Second cause to know: killed for using too much memory (exit 137)
+PASS  16-fail-external-access.txt  Break: ports bound to 127.0.0.1 only
+PASS  16-fail-external-access.txt  Investigate: what is listening, and where
+PASS  16-fail-external-access.txt  Fix and verify on the machine's real IP
+PASS  17-fail-https.txt  Break: a key that does not match the certificate
+PASS  17-fail-https.txt  Investigate: restart loop, and the log gives the reason
+PASS  17-fail-https.txt  Fix and verify
+PASS  18-final-tests.txt  All tests pass again

@@ -1,0 +1,25 @@
+### Failure 5: application cannot connect to the database
+
+# Break: a wrong password gives 503
+$ expect 200 /api/ready; dc -f docker/failures/wrong-password.yml up -d --no-deps backend >/dev/null 2>&1; expect 503 /api/ready
+HTTP 200 from /api/ready (expected)
+HTTP 503 from /api/ready (expected)
+result=PASS exit=0
+
+# Investigate: database ready, name resolves, password rejected
+$ dc ps --format '{{.Service}}  {{.Status}}' postgres | has '\(healthy\)'; dc exec -T backend python -c "import socket; print('postgres ->', socket.gethostbyname('postgres'))" | has 'postgres -> [0-9]'; dc logs --tail 20 backend | has 'password authentication failed'
+postgres  Up 39 seconds (healthy)
+postgres -> 172.19.0.2
+backend-1  | [2026-12-14 09:31:11 +0000] [1] [INFO] Starting gunicorn 23.0.0
+backend-1  | [2026-12-14 09:31:11 +0000] [1] [INFO] Listening at: http://0.0.0.0:5000 (1)
+backend-1  | [2026-12-14 09:31:11 +0000] [1] [INFO] Using worker: sync
+backend-1  | [2026-12-14 09:31:11 +0000] [7] [INFO] Booting worker with pid: 7
+backend-1  | [2026-12-14 09:31:11 +0000] [8] [INFO] Booting worker with pid: 8
+backend-1  | database error: connection failed: connection to server at "172.19.0.2", port 5432 failed: FATAL:  password authentication failed for user "appuser"
+backend-1  | 172.28.0.4 - - [14/Dec/2026:09:31:12 +0000] "GET /api/ready HTTP/1.0" 503 44 "-" "curl/8.5.0"
+result=PASS exit=0
+
+# Fix and verify
+$ dc up -d --no-deps --wait backend >/dev/null 2>&1; expect 200 /api/ready
+HTTP 200 from /api/ready (expected)
+result=PASS exit=0

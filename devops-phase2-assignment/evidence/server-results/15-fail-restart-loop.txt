@@ -1,0 +1,27 @@
+### Failure 6: container keeps restarting
+
+# Break: an empty required setting makes it restart again and again
+$ dc -f docker/failures/crash-loop.yml up -d --no-deps backend >/dev/null 2>&1; wait_restarts $(dc ps -aq backend); dc ps -a --format '{{.Service}}  {{.Status}}' backend
+backend  Up 1 second (health: starting)
+result=PASS exit=0
+
+# Investigate: restart count, exit code, logs
+$ docker inspect -f 'restarts={{.RestartCount}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' $(dc ps -aq backend) | has 'oom=false'; dc logs --tail 40 backend | has 'FATAL: missing environment variable.*DB_PASSWORD'
+restarts=3 exit=0 oom=false
+backend-1  | FATAL: missing environment variable(s): DB_PASSWORD
+backend-1  | FATAL: missing environment variable(s): DB_PASSWORD
+backend-1  | FATAL: missing environment variable(s): DB_PASSWORD
+backend-1  | FATAL: missing environment variable(s): DB_PASSWORD
+result=PASS exit=0
+
+# Fix and verify
+$ dc up -d --no-deps --wait backend >/dev/null 2>&1; expect 200 /api/ready
+HTTP 200 from /api/ready (expected)
+result=PASS exit=0
+
+# Second cause to know: killed for using too much memory (exit 137)
+$ refused . docker run --name a6-oom --memory 30m --memory-swap 30m --entrypoint python local/company-backend:1 -c 'x = bytearray(300*1024*1024)' || true; docker inspect -f 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' a6-oom | has 'exit=137 oom=true'; docker rm a6-oom >/dev/null
+
+missing: .
+exit=137 oom=true
+result=PASS exit=0
