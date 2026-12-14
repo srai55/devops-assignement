@@ -1,0 +1,36 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shell scripts parse
+        run: |
+          fail=0
+          while IFS= read -r f; do bash -n "$f" || fail=1; done < <(git ls-files '*.sh')
+          exit $fail
+
+      - name: Shell scripts are executable
+        run: |
+          bad=$(git ls-files -s '*.sh' | awk '$1 != "100755" {print $4}')
+          [ -z "$bad" ] || { echo "Not executable:"; echo "$bad"; exit 1; }
+
+      - name: Compose files are valid
+        run: |
+          for d in devops-phase*-assignment/docker; do
+            [ -f "$d/docker-compose.yml" ] || continue
+            cp "$d/.env.example" "$d/.env"
+            docker compose -f "$d/docker-compose.yml" --env-file "$d/.env" config -q
+          done
+
+      - name: No private keys or tokens committed
+        run: |
+          if git grep -nIE -e '-----BEGIN [A-Z ]*PRIVATE KEY-----' -e 'gh[pousr]_[A-Za-z0-9]{30,}' -e 'AKIA[0-9A-Z]{16}'; then
+            echo "Secret found"; exit 1
+          fi
