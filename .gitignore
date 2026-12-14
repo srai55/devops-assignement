@@ -1,9 +1,16 @@
+# secrets and generated files
 *.key
 *.pem
 *.crt
+.env
+*.tar
 *.tar.gz
 *.sha256
 *.log
 *.pcap
-.env
-!evidence/*.txt
+*.bak
+__pycache__/
+node_modules/
+
+# personal notes
+EXPLAINER.md
