@@ -8,7 +8,7 @@ Writes lab-walkthrough.html (one self-contained file, no internet needed)
 Nothing is invented here: every command and every line of output on the page
 comes from the evidence files. Run the lab again, then run this again.
 """
-import html
+import json
 import re
 from pathlib import Path
 
@@ -54,10 +54,6 @@ def parse(path):
     return steps
 
 
-def esc(s):
-    return html.escape(s, quote=True)
-
-
 def clean(lines):
     text = "\n".join(lines).strip("\n")
     return re.sub(r"\x1b\[[0-9;]*m", "", text)
@@ -68,70 +64,54 @@ def main():
     if not files:
         raise SystemExit("No results in %s. Run: sudo bash run-on-server.sh" % EVIDENCE)
 
-    n = 0
-    total = passed = 0
-    overview, detail = [], []
+    # The page draws itself from this data (see the script at the bottom of the
+    # template). That keeps the HTML small and the step cards identical.
+    sections = []
     for f in files:
         key = f.name[:2]
-        label = heading(f)
         blurb = BLURBS.get(key, "A failure that was created on purpose, diagnosed and fixed." if key >= "10" else "")
-        steps = parse(f)
-        ok = sum(1 for s in steps if s["result"] == "PASS")
-        total += len(steps)
-        passed += ok
-        overview.append(
-            '<section><div class="n">%s</div><div><h2>%s</h2><p>%s</p>'
-            '<p><b>%d of %d steps passed.</b> <a href="evidence/server-results/%s">raw output</a></p></div></section>'
-            % (esc(key), esc(label), esc(blurb), ok, len(steps), esc(f.name))
-        )
-        detail.append("<h3>%s</h3>" % esc(label))
-        for s in steps:
-            n += 1
-            badge = '<span class="badge %s">%s</span>' % ("ok" if s["result"] == "PASS" else "bad", s["result"] or "?")
-            out = clean(s["out"])
-            detail.append(
-                '<div class="st"><div class="sn">%d</div><div class="sb">'
-                '<div class="why">%s%s</div>'
-                '<pre class="cmd">$ %s</pre>'
-                '<details><summary>Show the real output</summary>'
-                '<div class="term"><div class="bar"><span>output</span></div><pre>%s</pre></div></details>'
-                "</div></div>" % (n, esc(s["title"]), badge, esc(s["cmd"]), esc(out) or "(no output)")
-            )
+        steps = [
+            {"t": s["title"], "c": s["cmd"], "o": clean(s["out"]), "r": s["result"] or "?"}
+            for s in parse(f)
+        ]
+        sections.append({"key": key, "title": heading(f), "blurb": blurb, "file": f.name, "steps": steps})
 
-    page = TEMPLATE.format(
-        total=total, passed=passed, overview="\n".join(overview), detail="\n".join(detail)
-    )
+    total = sum(len(s["steps"]) for s in sections)
+    passed = sum(1 for s in sections for st in s["steps"] if st["r"] == "PASS")
+    data = json.dumps(sections, ensure_ascii=False).replace("</", "<\\/")
+    page = TEMPLATE.replace("@@PASSED@@", str(passed)).replace("@@TOTAL@@", str(total)).replace("@@DATA@@", data)
     OUT.write_text(page, encoding="utf-8", newline="\n")
     print("wrote %s: %d steps, %d passed" % (OUT.name, total, passed))
 
 
 TEMPLATE = """<!doctype html><html lang="en"><meta charset="utf-8"><title>DevOps Phase 2 lab walkthrough</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<style>:root{{--ink:#1d2433;--mut:#5b6478;--line:#dfe3ec;--acc:#1f6feb;--bg:#f6f7fb}}*{{box-sizing:border-box}}
-body{{margin:0;font:16px/1.55 system-ui,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}}
-main{{max-width:900px;margin:0 auto;padding:40px 20px 80px}}h1{{font-size:30px;margin:0 0 6px}}
-.sub{{color:var(--mut);margin:0 0 28px}}.box{{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:20px}}
-.live{{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}}.live a{{background:var(--acc);color:#fff;text-decoration:none;padding:9px 14px;border-radius:8px;font-weight:600;font-size:14px}}
-.live a.alt{{background:#fff;color:var(--acc);border:1px solid var(--acc)}}.note{{font-size:13px;color:var(--mut);margin:0 0 24px}}
-section{{display:flex;gap:16px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}}
-.n{{flex:none;min-width:38px;height:34px;padding:0 9px;border-radius:17px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700}}
-h2{{font-size:18px;margin:2px 0 6px}}p{{margin:0 0 10px;color:var(--mut)}}a{{color:var(--acc)}}
-pre{{background:#0f1523;color:#d7def0;padding:14px;border-radius:8px;overflow:auto;font:12.5px/1.5 Consolas,monospace;margin:0 0 10px;max-height:340px}}
-.tog{{display:inline-flex;border:1px solid var(--acc);border-radius:10px;overflow:hidden;margin:0 0 22px}}
-.tog button{{border:0;background:#fff;color:var(--acc);padding:9px 18px;font:600 14px system-ui;cursor:pointer}}.tog button.on{{background:var(--acc);color:#fff}}
-.view{{display:none}}.view.on{{display:block}}h3{{margin:26px 0 10px;font-size:17px}}
-.st{{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}}
-.sn{{flex:none;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:#eef1f8;color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:13px}}
-.sb{{min-width:0;flex:1}}.why{{font-weight:600;margin-bottom:6px}}
-pre.cmd{{background:#fff8e6;color:#5a4300;border:1px solid #f0dca0;max-height:none;white-space:pre-wrap;word-break:break-all}}
-details summary{{cursor:pointer;color:var(--acc);font-size:14px;margin:4px 0}}
-.badge{{font-size:12px;padding:1px 7px;border-radius:10px;margin-left:6px}}.badge.ok{{background:#dcf5e3;color:#14612b}}.badge.bad{{background:#fde0e0;color:#8a1c1c}}
-.term{{border-radius:8px;overflow:hidden;background:#0f1523;margin:0 0 6px}}.bar{{background:#1b2338;color:#9fb0d6;font:12px system-ui;padding:6px 12px}}.term pre{{margin:0;border-radius:0}}
-svg{{width:100%;height:auto}}
+<style>:root{--ink:#1d2433;--mut:#5b6478;--line:#dfe3ec;--acc:#1f6feb;--bg:#f6f7fb}*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:900px;margin:0 auto;padding:40px 20px 80px}h1{font-size:30px;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 28px}.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:20px}
+.live{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}.live a{background:var(--acc);color:#fff;text-decoration:none;padding:9px 14px;border-radius:8px;font-weight:600;font-size:14px}
+.live a.alt{background:#fff;color:var(--acc);border:1px solid var(--acc)}.note{font-size:13px;color:var(--mut);margin:0 0 24px}
+section{display:flex;gap:16px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+.n{flex:none;min-width:38px;height:34px;padding:0 9px;border-radius:17px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700}
+h2{font-size:18px;margin:2px 0 6px}p{margin:0 0 10px;color:var(--mut)}a{color:var(--acc)}
+pre{background:#0f1523;color:#d7def0;padding:14px;border-radius:8px;overflow:auto;font:12.5px/1.5 Consolas,monospace;margin:0 0 10px;max-height:340px}
+.tog{display:inline-flex;border:1px solid var(--acc);border-radius:10px;overflow:hidden;margin:0 0 22px}
+.tog button{border:0;background:#fff;color:var(--acc);padding:9px 18px;font:600 14px system-ui;cursor:pointer}.tog button.on{background:var(--acc);color:#fff}
+.view{display:none}.view.on{display:block}h3{margin:26px 0 10px;font-size:17px}
+.st{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
+.sn{flex:none;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:#eef1f8;color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:13px}
+.sb{min-width:0;flex:1}.why{font-weight:600;margin-bottom:6px}
+pre.cmd{background:#fff8e6;color:#5a4300;border:1px solid #f0dca0;max-height:none;white-space:pre-wrap;word-break:break-all}
+details summary{cursor:pointer;color:var(--acc);font-size:14px;margin:4px 0}
+.badge{font-size:12px;padding:1px 7px;border-radius:10px;margin-left:6px}.badge.ok{background:#dcf5e3;color:#14612b}.badge.bad{background:#fde0e0;color:#8a1c1c}
+.term{border-radius:8px;overflow:hidden;background:#0f1523;margin:0 0 6px}.bar{background:#1b2338;color:#9fb0d6;font:12px system-ui;padding:6px 12px}.term pre{margin:0;border-radius:0}
+svg{width:100%;height:auto}
+#q{padding:8px 12px;border:1px solid var(--line);border-radius:8px;font:14px system-ui;width:240px}
 </style><main>
 <p><a href="../index.html">&larr; All assignments</a></p>
 <h1>DevOps Phase 2: lab walkthrough</h1>
-<p class="sub">Docker, Docker Compose and NGINX. {passed} of {total} steps passed in the last real run.</p>
+<p class="sub">Docker, Docker Compose and NGINX. @@PASSED@@ of @@TOTAL@@ steps passed in the last real run.</p>
 <div class="live"><a href="https://localhost/" target="_blank">Open the live app</a>
 <a class="alt" href="https://localhost/api/health" target="_blank">API health</a>
 <a class="alt" href="https://localhost/api/messages" target="_blank">Saved messages (from PostgreSQL)</a></div>
@@ -150,10 +130,48 @@ The links work while the lab is running: <code>sudo bash scripts/deployment.sh u
 <div class="box"><strong>Run everything with one command</strong><pre>sudo bash run-on-server.sh   # output saved in evidence/server-results/</pre>
 <span style="color:var(--mut);font-size:14px">Prints "All steps passed" only if every step gave the expected result.</span></div>
 <div class="tog"><button id="b1" onclick="show('overview')">Overview</button><button id="b2" onclick="show('steps')">Step by step</button></div>
-<div id="overview" class="view">{overview}</div>
-<div id="steps" class="view">{detail}</div>
-<script>function show(v){{for(const id of['overview','steps']){{document.getElementById(id).classList.toggle('on',id===v)}}
-document.getElementById('b1').classList.toggle('on',v==='overview');document.getElementById('b2').classList.toggle('on',v==='steps')}}show('overview')</script>
+<div class="tog"><input id="q" aria-label="Search steps" placeholder="Search steps" oninput="draw()"> <label><input type="checkbox" id="bad" onchange="draw()"> only failures</label></div>
+<div id="overview" class="view"></div>
+<div id="steps" class="view"></div>
+<script>
+const DATA = @@DATA@@;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+function show(v) {
+  for (const id of ['overview', 'steps']) document.getElementById(id).classList.toggle('on', id === v);
+  document.getElementById('b1').classList.toggle('on', v === 'overview');
+  document.getElementById('b2').classList.toggle('on', v === 'steps');
+}
+function draw() {
+  const q = document.getElementById('q').value.toLowerCase();
+  const onlyBad = document.getElementById('bad').checked;
+  const ov = document.getElementById('overview'), st = document.getElementById('steps');
+  ov.textContent = ''; st.textContent = '';
+  let n = 0;
+  for (const s of DATA) {
+    const ok = s.steps.filter(x => x.r === 'PASS').length;
+    const card = el('section'); card.append(el('div', 'n', s.key));
+    const body = el('div'); body.append(el('h2', '', s.title), el('p', '', s.blurb));
+    const p = el('p'); p.append(el('b', '', ok + ' of ' + s.steps.length + ' steps passed. '));
+    const a = el('a', '', 'raw output'); a.href = 'evidence/server-results/' + s.file; p.append(a);
+    body.append(p); card.append(body); ov.append(card);
+    const group = el('div'); group.append(el('h3', '', s.title)); let shown = 0;
+    for (const x of s.steps) {
+      n++;
+      if ((onlyBad && x.r === 'PASS') || (q && !(x.t + x.c + x.o).toLowerCase().includes(q))) continue;
+      shown++;
+      const row = el('div', 'st'), sb = el('div', 'sb'), why = el('div', 'why', x.t);
+      why.append(el('span', 'badge ' + (x.r === 'PASS' ? 'ok' : 'bad'), x.r));
+      const d = el('details'), term = el('div', 'term');
+      term.append(el('div', 'bar', 'output'), el('pre', '', x.o || '(no output)'));
+      d.append(el('summary', '', 'Show the real output'), term);
+      sb.append(why, el('pre', 'cmd', '$ ' + x.c), d);
+      row.append(el('div', 'sn', n), sb); group.append(row);
+    }
+    if (shown) st.append(group);
+  }
+}
+draw(); show('overview');
+</script>
 </main></html>
 """
 
