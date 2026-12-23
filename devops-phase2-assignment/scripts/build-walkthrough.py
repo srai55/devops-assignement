@@ -10,23 +10,15 @@ comes from the evidence files. Run the lab again, then run this again.
 """
 import json
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from explanations import FAILURE_INTRO, HOW, INTRO  # noqa: E402
 
 HERE = Path(__file__).resolve().parent.parent
 EVIDENCE = HERE / "evidence" / "server-results"
 OUT = HERE / "lab-walkthrough.html"
-
-# One line of context per file, shown on the overview. The heading itself comes from the file.
-BLURBS = {
-    "00": "Which machine and which versions this was run on.",
-    "01": "Dockerfiles, containers, health checks, restart policy, a registry push.",
-    "02": "Custom network, DNS by container name, a volume that keeps the data.",
-    "03": "Four services in one file; data survives a full rebuild.",
-    "04": "Only NGINX is public. Headers, separate logs, custom 502/503 pages.",
-    "05": "Redirect, certificate, security headers, allowlist, safe config changes.",
-    "06": "The automatic test suite against the running application.",
-}
-
 
 def heading(path):
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -69,9 +61,9 @@ def main():
     sections = []
     for f in files:
         key = f.name[:2]
-        blurb = BLURBS.get(key, "A failure that was created on purpose, diagnosed and fixed." if key >= "10" else "")
+        blurb = INTRO.get(key, FAILURE_INTRO)
         steps = [
-            {"t": s["title"], "c": s["cmd"], "o": clean(s["out"]), "r": s["result"] or "?"}
+            {"t": s["title"], "h": HOW.get(s["title"], []), "c": s["cmd"], "o": clean(s["out"]), "r": s["result"] or "?"}
             for s in parse(f)
         ]
         sections.append({"key": key, "title": heading(f), "blurb": blurb, "file": f.name, "steps": steps})
@@ -102,6 +94,7 @@ pre{background:#0f1523;color:#d7def0;padding:14px;border-radius:8px;overflow:aut
 .st{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
 .sn{flex:none;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:#eef1f8;color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:13px}
 .sb{min-width:0;flex:1}.why{font-weight:600;margin-bottom:6px}
+.how{margin:0 0 10px;padding:10px 14px 10px 30px;background:#f1f6ff;border-left:3px solid var(--acc);border-radius:6px;color:#2b3550;font-size:14px}.how li{margin:3px 0}
 pre.cmd{background:#fff8e6;color:#5a4300;border:1px solid #f0dca0;max-height:none;white-space:pre-wrap;word-break:break-all}
 details summary{cursor:pointer;color:var(--acc);font-size:14px;margin:4px 0}
 .badge{font-size:12px;padding:1px 7px;border-radius:10px;margin-left:6px}.badge.ok{background:#dcf5e3;color:#14612b}.badge.bad{background:#fde0e0;color:#8a1c1c}
@@ -157,14 +150,16 @@ function draw() {
     const group = el('div'); group.append(el('h3', '', s.title)); let shown = 0;
     for (const x of s.steps) {
       n++;
-      if ((onlyBad && x.r === 'PASS') || (q && !(x.t + x.c + x.o).toLowerCase().includes(q))) continue;
+      if ((onlyBad && x.r === 'PASS') || (q && !(x.t + x.h.join(' ') + x.c + x.o).toLowerCase().includes(q))) continue;
       shown++;
       const row = el('div', 'st'), sb = el('div', 'sb'), why = el('div', 'why', x.t);
       why.append(el('span', 'badge ' + (x.r === 'PASS' ? 'ok' : 'bad'), x.r));
       const d = el('details'), term = el('div', 'term');
       term.append(el('div', 'bar', 'output'), el('pre', '', x.o || '(no output)'));
       d.append(el('summary', '', 'Show the real output'), term);
-      sb.append(why, el('pre', 'cmd', '$ ' + x.c), d);
+      sb.append(why);
+      if (x.h.length) { const ul = el('ul', 'how'); for (const t of x.h) ul.append(el('li', '', t)); sb.append(ul); }
+      sb.append(el('pre', 'cmd', '$ ' + x.c), d);
       row.append(el('div', 'sn', n), sb); group.append(row);
     }
     if (shown) st.append(group);
