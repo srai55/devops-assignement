@@ -49,6 +49,8 @@ it puts the config, certificate key and containers back.
 
 **In the browser:** open [lab-walkthrough.html](lab-walkthrough.html) for every step with its real output. It is
 generated from `evidence/server-results/` by `python3 scripts/build-walkthrough.py`, so re-run that after the lab.
+Open [lab-replay.html](lab-replay.html) for an animated replay: the diagram turns red where each of the eight failures
+happens and green when it is fixed. It is built from the same evidence by `python3 scripts/build-replay.py`.
 Last full run on Ubuntu 24.04 (WSL2): 72 of 72 steps passed, 73 of 73 checks in the test suite.
 
 ## Tests
