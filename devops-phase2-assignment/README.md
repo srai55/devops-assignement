@@ -51,6 +51,9 @@ it puts the config, certificate key and containers back.
 generated from `evidence/server-results/` by `python3 scripts/build-walkthrough.py`, so re-run that after the lab.
 Open [lab-replay.html](lab-replay.html) for an animated replay: the diagram turns red where each of the eight failures
 happens and green when it is fixed. It is built from the same evidence by `python3 scripts/build-replay.py`.
+Every step in `run-on-server.sh` is written as the plain commands a person would type, one per line, with a short
+comment. Lines starting with `@ ` are the waits and checks that decide PASS or FAIL; they are run but not shown. The
+evidence files and both pages show each command with its own real output.
 Last full run on Ubuntu 24.04 (WSL2): 72 of 72 steps passed, 73 of 73 checks in the test suite.
 
 ## Tests
