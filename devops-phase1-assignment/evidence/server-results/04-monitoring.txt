@@ -1,32 +1,48 @@
 ### ASSIGNMENT 2 (Bash): health check script, cron and a failure test
 
+# Put the scripts where cron can find them
+% install copies a file and sets who may do what with it in one command. 755 means everyone can run it, only the owner can change it
 $ install -m 755 bash/server-health.sh linux/backup-script.sh /usr/local/bin/
-exit=0
+result=PASS exit=0
 
-$ install -m 644 bash/server-health.cron /etc/cron.d/server-health && install -m 644 linux/backup.cron /etc/cron.d/company-app-backup && install -m 644 bash/server-health.logrotate /etc/logrotate.d/server-health
-exit=0
+# Schedule the health check and the backup, and stop the log growing forever
+% A cron line reads: minute hour day month weekday user command
+% The health check runs every 5 minutes. The backup runs daily at 01:30
+% logrotate starts a new health log every week and keeps four old ones
+$ install -m 644 bash/server-health.cron /etc/cron.d/server-health
+$ install -m 644 linux/backup.cron /etc/cron.d/company-app-backup
+$ install -m 644 bash/server-health.logrotate /etc/logrotate.d/server-health
+result=PASS exit=0
 
+# Run the health check on a healthy server
+% It does 7 checks: CPU, memory, disk, is NGINX running, is port 80 open, is port 443 open, does the backend answer
+% Each check writes one line with the time, either OK, WARN or CRIT, to the screen and to the log file
+% No CRIT anywhere means exit code 0
 $ server-health.sh /var/log/server-health.log
-2026-12-09 06:23:38+0000 [INFO] ---- health check on Fiftyfive ----
-2026-12-09 06:23:39+0000 [OK] CPU 0%
-2026-12-09 06:23:39+0000 [OK] Memory 8%
-2026-12-09 06:23:39+0000 [OK] Disk / 1%
-2026-12-09 06:23:39+0000 [OK] NGINX is running
-2026-12-09 06:23:39+0000 [OK] Port 80 is listening
-2026-12-09 06:23:39+0000 [OK] Port 443 is listening
-2026-12-09 06:23:39+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
-2026-12-09 06:23:39+0000 [INFO] summary: critical=0 warnings=0
-exit=0
+2026-12-23 09:49:28+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-23 09:49:29+0000 [OK] CPU 0%
+2026-12-23 09:49:29+0000 [OK] Memory 9%
+2026-12-23 09:49:29+0000 [OK] Disk / 1%
+2026-12-23 09:49:30+0000 [OK] NGINX is running
+2026-12-23 09:49:30+0000 [OK] Port 80 is listening
+2026-12-23 09:49:30+0000 [OK] Port 443 is listening
+2026-12-23 09:49:30+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-23 09:49:30+0000 [INFO] summary: critical=0 warnings=0
+result=PASS exit=0
 
-$ systemctl stop nginx; server-health.sh /var/log/server-health.log; code=$?; systemctl start nginx; exit $code
-2026-12-09 06:23:39+0000 [INFO] ---- health check on Fiftyfive ----
-2026-12-09 06:23:40+0000 [OK] CPU 0%
-2026-12-09 06:23:40+0000 [OK] Memory 7%
-2026-12-09 06:23:40+0000 [OK] Disk / 1%
-2026-12-09 06:23:40+0000 [CRIT] NGINX is NOT running
-2026-12-09 06:23:40+0000 [CRIT] Port 80 is NOT listening
-2026-12-09 06:23:40+0000 [CRIT] Port 443 is NOT listening
-2026-12-09 06:23:40+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
-2026-12-09 06:23:40+0000 [INFO] summary: critical=3 warnings=0
-exit=1
-
+# Break NGINX on purpose and see if the script notices
+% With NGINX stopped, three checks fail: NGINX is not running, port 80 and port 443 are not listening
+% The script ends with exit code 1. That is the signal that cron or a monitoring tool would alert on
+% NGINX is started again right after
+$ systemctl stop nginx                                   # stop NGINX on purpose
+$ server-health.sh /var/log/server-health.log            # exits 1 because NGINX is down
+2026-12-23 09:49:30+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-23 09:49:31+0000 [OK] CPU 1%
+2026-12-23 09:49:31+0000 [OK] Memory 9%
+2026-12-23 09:49:31+0000 [OK] Disk / 1%
+2026-12-23 09:49:31+0000 [CRIT] NGINX is NOT running
+2026-12-23 09:49:31+0000 [CRIT] Port 80 is NOT listening
+2026-12-23 09:49:31+0000 [CRIT] Port 443 is NOT listening
+2026-12-23 09:49:31+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-23 09:49:31+0000 [INFO] summary: critical=3 warnings=0
+result=PASS exit=1

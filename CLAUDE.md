@@ -24,6 +24,9 @@ only, as a new `devops-phaseN-assignment/` folder, and get a row in the root `RE
 - Each phase has a README with: environment, how to run, what was tested, what was NOT tested.
 - Do not claim something was tested unless it was run. Put real output in `evidence/`.
 - Update the requirement table in the phase README when a requirement changes.
+- Write lab steps as plain commands, one per line, the way a person would type them on a real server. No
+  test helpers (`| has`, `expect`, `refused`), no long `;` chains. Put waits and PASS/FAIL checks on hidden
+  `@ ` lines. The walkthrough page is generated from the evidence with `tools/walkthrough_page.py`.
 
 ## Before opening a PR
 

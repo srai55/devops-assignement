@@ -104,7 +104,7 @@ NGINX site.
 same steps one at a time. Before each command it explains in plain words what the step does and how it
 works inside, shows the command, waits for Enter, then shows the real output. `--step --trace` also shows the
 commands each script runs inside (lines starting with `+`). The same explanations are in
-[`lab-walkthrough.html`](lab-walkthrough.html).
+[`lab-walkthrough.html`](lab-walkthrough.html). It is generated from the evidence by `python3 scripts/build-walkthrough.py`.
 
 Each part can still be run alone, for example `sudo ./linux/setup-users.sh` or
 `sudo ./networking/reproduce-firewall-fault.sh`.

@@ -1,17 +1,27 @@
 ### 
 
-$ date; grep PRETTY_NAME /etc/os-release; uname -r; systemd-detect-virt; nproc; free -h; df -h /; ip -br addr
-Wed Dec  9 06:23:27 UTC 2026
+# First, note down which machine this runs on
+% Which Linux version, how many CPUs, how much memory and disk, and the IP addresses
+% So anyone reading the results knows what they were produced on
+$ date
+Wed Dec 23 09:49:20 UTC 2026
+$ grep PRETTY_NAME /etc/os-release     # which Linux
 PRETTY_NAME="Ubuntu 24.04.5 LTS"
+$ uname -r                             # kernel version
 6.18.33.2-microsoft-standard-WSL2
+$ systemd-detect-virt                  # VM or container?
 wsl
+$ nproc                                # CPUs
 12
+$ free -h                              # memory
                total        used        free      shared  buff/cache   available
-Mem:           7.6Gi       585Mi       6.2Gi       3.5Mi       1.0Gi       7.0Gi
+Mem:           7.6Gi       731Mi       5.8Gi       3.6Mi       1.3Gi       6.9Gi
 Swap:          2.0Gi          0B       2.0Gi
+$ df -h /                              # disk
 Filesystem      Size  Used Avail Use% Mounted on
-/dev/sde       1007G  1.8G  954G   1% /
+/dev/sde       1007G  3.7G  953G   1% /
+$ ip -br addr                          # IP addresses
 lo               UNKNOWN        127.0.0.1/8 10.255.255.254/32 ::1/128 
-eth0             UP             172.17.25.212/20 fe80::215:5dff:fe97:e978/64 
-exit=0
-
+eth0             UP             172.17.25.212/20 fe80::215:5dff:fea3:db60/64 
+docker0          DOWN           172.18.0.1/16 fe80::bc1c:dcff:fe5b:d592/64 
+result=PASS exit=0

@@ -1,13 +1,21 @@
 ### ASSIGNMENT 1 (Linux): scheduled backup and restore
 
+# Make a backup of the app folder
+% The time is part of the file name, so a new backup never overwrites an older one
+% It is written to a .partial file first and renamed only after it is checked, so a half-made backup never looks finished
+% A checksum is saved next to it, and only the newest 7 backups are kept
 $ backup-script.sh
-2026-12-09 06:23:41 backup created: /opt/company-app/backups/company-app_2026-12-09_062341.tar.gz (4.0K)
-2026-12-09 06:23:41 removed old backup: /opt/company-app/backups/company-app_2026-12-09_061429.tar.gz
-exit=0
+2026-12-23 09:49:31 backup created: /opt/company-app/backups/company-app_2026-12-23_094931.tar.gz (4.0K)
+2026-12-23 09:49:31 removed old backup: /opt/company-app/backups/company-app_2026-12-09_065555.tar.gz
+result=PASS exit=0
 
-$ dir=$(mktemp -d); archive=$(ls -1 /opt/company-app/backups/company-app_*.tar.gz | tail -1); ./linux/restore.sh $archive $dir && diff -r /opt/company-app/app $dir/app && echo 'restore matches the live app'; code=$?; rm -rf $dir; exit $code
-company-app_2026-12-09_062341.tar.gz: OK
-Restored to /tmp/tmp.MIooAmqHAM. Check it, then copy what you need into the live folder.
+# Prove the backup can really be restored
+% The checksum is compared first, to make sure the backup file is not damaged
+% It is unpacked into a brand new empty folder, never over the live app
+% diff compares the restored copy with the live app. No differences means the restore works
+$ ./linux/restore.sh "$(ls -1t /opt/company-app/backups/company-app_*.tar.gz | head -1)" /tmp/restore-test     # restore the newest backup into a new folder
+company-app_2026-12-23_094931.tar.gz: OK
+Restored to /tmp/restore-test. Check it, then copy what you need into the live folder.
+$ diff -r /opt/company-app/app /tmp/restore-test/app && echo 'restore matches the live app'     # same as the live app?
 restore matches the live app
-exit=0
-
+result=PASS exit=0
