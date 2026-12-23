@@ -1,22 +1,28 @@
 ### Failure 2: backend returns 502 although it is running
 
 # Break: NGINX points to the wrong port
-$ expect 200 /api/health; sed -i 's/backend:5000/backend:5001/' $CONF; dc exec -T nginx nginx -s reload; expect 502 /api/health
-HTTP 200 from /api/health (expected)
-2026/12/14 09:30:13 [notice] 262#262: signal process started
-HTTP 502 from /api/health (expected)
+$ sed -i 's/backend:5000/backend:5001/' nginx/configurations/app.conf        # point NGINX at the wrong port
+$ docker compose exec -T nginx nginx -s reload
+2026/12/23 09:38:13 [notice] 347#347: signal process started
+$ curl -sk -o /dev/null -w 'HTTP %{http_code}\n' https://app.company.test/api/health
+HTTP 502
 result=PASS exit=0
 
 # Investigate: backend is healthy, NGINX says connection refused on 5001
-$ dc ps --format '{{.Service}}  {{.Status}}' backend | has '\(healthy\)'; http '/api/health?f2=run1797240227' >/dev/null; sleep 1; dc exec -T nginx cat /var/log/nginx/app/error.log | grep 'f2=run1797240227' | has 'Connection refused.*:5001'
+$ docker compose ps --format '{{.Service}}  {{.Status}}' backend      # the backend itself is fine
 backend  Up 2 minutes (healthy)
-2026/12/14 09:30:16 [error] 269#269: *209 connect() failed (111: Connection refused) while connecting to upstream, client: 172.28.0.1, server: app.company.test, request: "GET /api/health?f2=run1797240227 HTTP/1.1", upstream: "http://172.28.0.3:5001/api/health?f2=run1797240227", host: "app.company.test"
+$ curl -sk -o /dev/null "https://app.company.test/api/health?f2=run1798018387"
+$ docker compose exec -T nginx grep "f2=run1798018387" /var/log/nginx/app/error.log
+2026/12/23 09:38:15 [error] 355#355: *273 connect() failed (111: Connection refused) while connecting to upstream, client: 172.28.0.1, server: app.company.test, request: "GET /api/health?f2=run1798018387 HTTP/1.1", upstream: "http://172.28.0.3:5001/api/health?f2=run1798018387", host: "app.company.test"
 result=PASS exit=0
 
 # Fix and verify
-$ cat $TMPD/app.conf > $CONF; dc exec -T nginx nginx -t; dc exec -T nginx nginx -s reload; expect 200 /api/health
+$ cp /tmp/company-p2-lab/app.conf nginx/configurations/app.conf                      # put the saved config back
+$ docker compose exec -T nginx nginx -t
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
-2026/12/14 09:30:20 [notice] 293#293: signal process started
-HTTP 200 from /api/health (expected)
+$ docker compose exec -T nginx nginx -s reload
+2026/12/23 09:38:24 [notice] 383#383: signal process started
+$ curl -sk -o /dev/null -w 'HTTP %{http_code}\n' https://app.company.test/api/health
+HTTP 200
 result=PASS exit=0

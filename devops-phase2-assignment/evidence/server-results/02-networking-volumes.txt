@@ -1,93 +1,121 @@
 ### Assignment 2: networking and persistent storage (plain docker commands)
 
 # Create a network and a volume
-$ docker network create a2-net >/dev/null; docker volume create a2-pgdata >/dev/null; docker network ls --filter name=a2-net | has a2-net; docker volume ls --filter name=a2-pgdata | has a2-pgdata
+$ docker network create a2-net
+ca20f9beecca4c6566b9fa3544aa9f33857b6f06a9189a29f92d2b71f1147a01
+$ docker volume create a2-pgdata
+a2-pgdata
+$ docker network ls --filter name=a2-net
 NETWORK ID     NAME      DRIVER    SCOPE
-95e0df910371   a2-net    bridge    local
+ca20f9beecca   a2-net    bridge    local
+$ docker volume ls --filter name=a2-pgdata
 DRIVER    VOLUME NAME
 local     a2-pgdata
 result=PASS exit=0
 
 # PostgreSQL runs without a published port
-$ docker run -d --name a2-postgres --network a2-net --env-file docker/.env -v a2-pgdata:/var/lib/postgresql/data postgres:16-alpine >/dev/null; for i in $(seq 40); do docker exec a2-postgres pg_isready -h 127.0.0.1 && break; sleep 1; done; docker exec a2-postgres pg_isready -h 127.0.0.1; [ -z "$(docker port a2-postgres)" ]; echo 'no published ports'
-127.0.0.1:5432 - no response
-127.0.0.1:5432 - no response
+$ docker run -d --name a2-postgres --network a2-net --env-file docker/.env -v a2-pgdata:/var/lib/postgresql/data postgres:16-alpine                                          # no -p, so no port is published
+11a966a394b1c73a29319dc6d8ed71f946b22e45fe3b1eb6b44fb47598f461c6
+$ docker exec a2-postgres pg_isready -h 127.0.0.1
 127.0.0.1:5432 - accepting connections
-127.0.0.1:5432 - accepting connections
-no published ports
+$ docker port a2-postgres                      # prints nothing: no port is published
 result=PASS exit=0
 
 # Backend and frontend run on the same network
-$ docker run -d --name a2-backend --network a2-net -p 127.0.0.1:15000:5000 -e DB_HOST=a2-postgres -e DB_NAME=appdb -e DB_USER=appuser -e DB_PASSWORD="$POSTGRES_PASSWORD" local/company-backend:1 >/dev/null; docker run -d --name a2-frontend --network a2-net -p 127.0.0.1:13000:3000 -e BACKEND_URL=http://a2-backend:5000 local/company-frontend:1 >/dev/null; wait_health a2-backend healthy; wait_health a2-frontend healthy
-a2-backend is healthy
-a2-frontend is healthy
+$ docker run -d --name a2-backend --network a2-net -p 127.0.0.1:15000:5000 -e DB_HOST=a2-postgres -e DB_NAME=$POSTGRES_DB -e DB_USER=$POSTGRES_USER -e DB_PASSWORD="$POSTGRES_PASSWORD" local/company-backend:1
+c23595d19ed9ae05a603eafce73dd41917445063f44a469113522e273c163c87
+$ docker run -d --name a2-frontend --network a2-net -p 127.0.0.1:13000:3000 -e BACKEND_URL=http://a2-backend:5000 local/company-frontend:1
+801b34434250ce0475b680ac07556816eddee0f2244a0db781984be7de328698
+$ docker ps --filter name=a2- --format '{{.Names}}  {{.Status}}'
+a2-frontend  Up 11 seconds (healthy)
+a2-backend  Up 13 seconds (healthy)
+a2-postgres  Up 22 seconds
 result=PASS exit=0
 
 # Frontend reaches backend by name; backend reaches the database
-$ curl -sS --noproxy '*' http://127.0.0.1:13000/backend-check | has '"ok"'; curl -sS --noproxy '*' $API/api/ready | has 'connected'
+$ curl -s http://127.0.0.1:13000/backend-check     # the frontend calls the backend by its name
 {"status":"ok","version":"1"}
+$ curl -s http://127.0.0.1:15000/api/ready         # the backend calls the database by its name
 {"database":"connected","status":"ok"}
 result=PASS exit=0
 
 # Docker DNS turns a container name into an IP
-$ docker exec a2-backend python -c "import socket; print('a2-postgres ->', socket.gethostbyname('a2-postgres'))" | has 'a2-postgres -> [0-9]+\.'
+$ docker exec a2-backend python -c "import socket; print('a2-postgres ->', socket.gethostbyname('a2-postgres'))"
 a2-postgres -> 172.20.0.2
 result=PASS exit=0
 
 # Save a record
-$ curl -sSf --noproxy '*' -H 'Content-Type: application/json' -d '{"text":"run1797240227 survives"}' $API/api/messages | has 'run1797240227 survives'
-{"id":1,"text":"run1797240227 survives"}
+$ curl -s -H 'Content-Type: application/json' -d '{"text":"run1798018387 survives"}' http://127.0.0.1:15000/api/messages
+{"id":1,"text":"run1798018387 survives"}
 result=PASS exit=0
 
 # The database container is removed and recreated
-$ old=$(docker inspect -f '{{.Id}}' a2-postgres); docker rm -f a2-postgres; docker run -d --name a2-postgres --network a2-net --env-file docker/.env -v a2-pgdata:/var/lib/postgresql/data postgres:16-alpine >/dev/null; [ $(docker inspect -f '{{.Id}}' a2-postgres) != $old ]; wait_url $API/api/ready; echo recreated
+$ docker rm -f a2-postgres                    # the container is gone completely
 a2-postgres
-recreated
+$ docker run -d --name a2-postgres --network a2-net --env-file docker/.env -v a2-pgdata:/var/lib/postgresql/data postgres:16-alpine                                         # a brand new container, same volume
+76cef71a41e32eb986a239c4533b372da736a46c837f7a4c216f1959a3b9213f
+$ curl -s http://127.0.0.1:15000/api/ready
+{"database":"connected","status":"ok"}
 result=PASS exit=0
 
 # The record is still there, because it lives in the volume
-$ curl -sS --noproxy '*' $API/api/messages | has 'run1797240227 survives'
-[{"id":1,"text":"run1797240227 survives"}]
+$ curl -s http://127.0.0.1:15000/api/messages
+[{"id":1,"text":"run1798018387 survives"}]
 result=PASS exit=0
 
 # Disconnected from the network, the database is unreachable (503)
-$ docker network disconnect a2-net a2-postgres; sleep 2; curl -sS --noproxy '*' -m 30 -w ' HTTP %{http_code}\n' $API/api/ready | has 'HTTP 503'
+$ docker network disconnect a2-net a2-postgres
+$ curl -s -m 30 -w ' HTTP %{http_code}\n' http://127.0.0.1:15000/api/ready
 {"database":"unreachable","status":"error"}
  HTTP 503
 result=PASS exit=0
 
 # Connected again, it works
-$ docker network connect a2-net a2-postgres; wait_url $API/api/ready; curl -sS --noproxy '*' $API/api/ready | has connected
+$ docker network connect a2-net a2-postgres
+$ curl -s http://127.0.0.1:15000/api/ready
 {"database":"connected","status":"ok"}
 result=PASS exit=0
 
 # Backend starts while the database is down: it stays up but is not ready
-$ docker stop a2-postgres >/dev/null; docker restart a2-backend >/dev/null; sleep 5; [ $(docker inspect -f '{{.State.Running}}' a2-backend) = true ]; curl -sS --noproxy '*' -m 30 -w ' HTTP %{http_code}\n' $API/api/ready | has 'HTTP 503'
+$ docker stop a2-postgres
+a2-postgres
+$ docker restart a2-backend
+a2-backend
+$ docker ps --filter name=a2-backend --format '{{.Names}}: {{.Status}}'      # still running
+a2-backend: Up 9 seconds (health: starting)
+$ curl -s -m 30 -w ' HTTP %{http_code}\n' http://127.0.0.1:15000/api/ready   # but not ready
 {"database":"unreachable","status":"error"}
  HTTP 503
 result=PASS exit=0
 
 # Database starts: the backend recovers by itself
-$ docker start a2-postgres >/dev/null; wait_url $API/api/ready; curl -sS --noproxy '*' $API/api/ready | has connected
+$ docker start a2-postgres
+a2-postgres
+$ curl -s http://127.0.0.1:15000/api/ready
 {"database":"connected","status":"ok"}
 result=PASS exit=0
 
 # Bridge network (own IP) compared with host network (the machine's IPs)
-$ echo bridge:; docker run --rm --entrypoint ip local/company-backend:1 -4 -o addr | has eth0; echo host:; docker run --rm --network host --entrypoint ip local/company-backend:1 -4 -o addr | has docker0
-bridge:
+$ docker run --rm --entrypoint ip local/company-backend:1 -4 -o addr                       # bridge: the container has its own IP (eth0)
 1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
 2: eth0    inet 172.18.0.2/16 brd 172.18.255.255 scope global eth0\       valid_lft forever preferred_lft forever
-host:
+$ docker run --rm --network host --entrypoint ip local/company-backend:1 -4 -o addr        # host: it sees the machine's own interfaces
 1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
 1: lo    inet 10.255.255.254/32 brd 10.255.255.254 scope global lo\       valid_lft forever preferred_lft forever
 2: eth0    inet 172.17.25.212/20 brd 172.17.31.255 scope global eth0\       valid_lft forever preferred_lft forever
-3: br-5a00ef9d0eb6    inet 172.28.0.1/24 brd 172.28.0.255 scope global br-5a00ef9d0eb6\       valid_lft forever preferred_lft forever
-4: br-94983f745e22    inet 172.19.0.1/16 brd 172.19.255.255 scope global br-94983f745e22\       valid_lft forever preferred_lft forever
-5: docker0    inet 172.18.0.1/16 brd 172.18.255.255 scope global docker0\       valid_lft forever preferred_lft forever
-64: br-95e0df910371    inet 172.20.0.1/16 brd 172.20.255.255 scope global br-95e0df910371\       valid_lft forever preferred_lft forever
+4: docker0    inet 172.18.0.1/16 brd 172.18.255.255 scope global docker0\       valid_lft forever preferred_lft forever
+64: br-4ab3f8aa1b41    inet 172.19.0.1/16 brd 172.19.255.255 scope global br-4ab3f8aa1b41\       valid_lft forever preferred_lft forever
+65: br-4e68749528c5    inet 172.28.0.1/24 brd 172.28.0.255 scope global br-4e68749528c5\       valid_lft forever preferred_lft forever
+141: br-ca20f9beecca    inet 172.20.0.1/16 brd 172.20.255.255 scope global br-ca20f9beecca\       valid_lft forever preferred_lft forever
 result=PASS exit=0
 
 # Clean up the manual containers
-$ docker rm -f a2-frontend a2-backend a2-postgres >/dev/null; docker network rm a2-net >/dev/null; docker volume rm a2-pgdata >/dev/null; echo removed
-removed
+$ docker rm -f a2-frontend a2-backend a2-postgres
+a2-frontend
+a2-backend
+a2-postgres
+$ docker network rm a2-net
+a2-net
+$ docker volume rm a2-pgdata
+a2-pgdata
 result=PASS exit=0
