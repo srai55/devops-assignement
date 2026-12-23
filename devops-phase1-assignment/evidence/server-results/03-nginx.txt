@@ -1,45 +1,62 @@
 ### ASSIGNMENTS 4 + 5 (NGINX): reverse proxy and HTTPS security. Done before the health check because the health check watches NGINX
 
+# [A4+A5] Put NGINX in front of the app and turn on HTTPS
+% The app has two parts: a frontend and an API. Both are set to listen only on this machine, so nobody can reach them directly
+% A self-signed certificate is created with openssl, enough for a lab (a real site would use a trusted one)
+% The NGINX site file is installed, switched on, and the default welcome site is removed
+% systemctl enable --now starts the services now and again after every reboot
 $ ./nginx/setup-nginx.sh
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
 Executing: /usr/lib/systemd/systemd-sysv-install enable nginx
 Try: curl -k https://app.company.local/api/hello
-exit=0
+result=PASS exit=0
 
+# [A5] Check the NGINX settings for mistakes before using them
+% Always test first. If the settings contain a mistake, NGINX says exactly which line, and nothing is changed
 $ nginx -t
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
-exit=0
+result=PASS exit=0
 
+# [A4] Are NGINX and both parts of the app running right now?
+% active means running. Three actives mean the whole chain is up
 $ systemctl is-active nginx company-frontend company-api
 active
 active
 active
-exit=0
+result=PASS exit=0
 
+# [A4] Will they start again by themselves after a reboot?
+% enabled means yes. This is how the assignment's start after reboot requirement is met
 $ systemctl is-enabled nginx company-frontend company-api
 enabled
 enabled
 enabled
-exit=0
+result=PASS exit=0
 
-$ curl -sI --noproxy '*' http://app.company.local/
+# [A5] Visit the plain HTTP address and see where it sends us
+% 301 means moved permanently. The Location line shows the https address
+% So anyone using HTTP is pushed to the secure version automatically
+$ curl -sI app.company.local          # no https:// given, so curl uses plain HTTP
 HTTP/1.1 301 Moved Permanently
 Server: nginx
-Date: Wed, 09 Dec 2026 06:23:34 GMT
+Date: Wed, 23 Dec 2026 11:13:35 GMT
 Content-Type: text/html
 Content-Length: 162
 Connection: keep-alive
 Location: https://app.company.local/
 
-exit=0
+result=PASS exit=0
 
-$ curl -skf --noproxy '*' -D - https://app.company.local/
+# [A5] Visit the HTTPS address and look at the response headers
+% The security headers are there: Strict-Transport-Security, X-Frame-Options, Content-Security-Policy
+% The Server line shows just nginx, with no version number (server_tokens off), so attackers learn less
+$ curl -skf -D - https://app.company.local/
 HTTP/1.1 200 OK
 Server: nginx
-Date: Wed, 09 Dec 2026 06:23:35 GMT
+Date: Wed, 23 Dec 2026 11:13:35 GMT
 Content-Type: text/html
 Content-Length: 30
 Connection: keep-alive
@@ -50,27 +67,40 @@ Referrer-Policy: strict-origin-when-cross-origin
 Content-Security-Policy: default-src 'self'
 
 <h1>Company App frontend</h1>
-exit=0
+result=PASS exit=0
 
-$ curl -skf --noproxy '*' https://app.company.local/api/hello; echo
+# [A4] Call the API through NGINX
+% Anything under /api/ goes to the API, everything else goes to the frontend
+% The API repeats back the headers it received. x_real_ip and x_forwarded_proto prove NGINX passes on the real visitor's details
+$ curl -skf https://app.company.local/api/hello
 {"service": "api", "path": "/api/hello", "host": "app.company.local", "x_real_ip": "127.0.0.1", "x_forwarded_for": "127.0.0.1", "x_forwarded_proto": "https"}
-exit=0
+result=PASS exit=0
 
+# [A4] Which ports are open, and who is listening on them?
+% Ports 80 and 443 are open to everyone, held by NGINX
+% Ports 3000 and 5000 show 127.0.0.1, which means only this machine can reach them. That is how the backends stay hidden from the internet
 $ ss -ltnp
-State  Recv-Q Send-Q  Local Address:Port Peer Address:PortProcess                                                                                                                                                                                                                                                                                                                        
-LISTEN 0      4096    127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=120,fd=15))                                                                                                                                                                                                                                                                                     
-LISTEN 0      1000   10.255.255.254:53        0.0.0.0:*                                                                                                                                                                                                                                                                                                                                  
-LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:(("python3",pid=811,fd=3))                                                                                                                                                                                                                                                                                              
-LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:(("python3",pid=195,fd=3))                                                                                                                                                                                                                                                                                              
-LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=1363,fd=7),("nginx",pid=1362,fd=7),("nginx",pid=1361,fd=7),("nginx",pid=1360,fd=7),("nginx",pid=1359,fd=7),("nginx",pid=1358,fd=7),("nginx",pid=1357,fd=7),("nginx",pid=1356,fd=7),("nginx",pid=1355,fd=7),("nginx",pid=1354,fd=7),("nginx",pid=1353,fd=7),("nginx",pid=1352,fd=7),("nginx",pid=929,fd=7))
-LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:(("nginx",pid=1363,fd=8),("nginx",pid=1362,fd=8),("nginx",pid=1361,fd=8),("nginx",pid=1360,fd=8),("nginx",pid=1359,fd=8),("nginx",pid=1358,fd=8),("nginx",pid=1357,fd=8),("nginx",pid=1356,fd=8),("nginx",pid=1355,fd=8),("nginx",pid=1354,fd=8),("nginx",pid=1353,fd=8),("nginx",pid=1352,fd=8),("nginx",pid=929,fd=8))
-LISTEN 0      4096       127.0.0.54:53        0.0.0.0:*    users:(("systemd-resolve",pid=120,fd=17))                                                                                                                                                                                                                                                                                     
-exit=0
+State  Recv-Q Send-Q  Local Address:Port  Peer Address:PortProcess                                                                                                                                                                                                                                                                                                                                                   
+LISTEN 0      4096    127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=108,fd=15))                                                                                                                                                                                                                                                                                                                
+LISTEN 0      4096       127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=108,fd=17))                                                                                                                                                                                                                                                                                                                
+LISTEN 0      4096        127.0.0.1:37687      0.0.0.0:*    users:(("containerd",pid=244,fd=15))                                                                                                                                                                                                                                                                                                                     
+LISTEN 0      5           127.0.0.1:5000       0.0.0.0:*    users:(("python3",pid=152865,fd=3))                                                                                                                                                                                                                                                                                                                      
+LISTEN 0      511           0.0.0.0:80         0.0.0.0:*    users:(("nginx",pid=156484,fd=7),("nginx",pid=156483,fd=7),("nginx",pid=156481,fd=7),("nginx",pid=156480,fd=7),("nginx",pid=156479,fd=7),("nginx",pid=156478,fd=7),("nginx",pid=156477,fd=7),("nginx",pid=156476,fd=7),("nginx",pid=156475,fd=7),("nginx",pid=156474,fd=7),("nginx",pid=156473,fd=7),("nginx",pid=156472,fd=7),("nginx",pid=156455,fd=7))
+LISTEN 0      511           0.0.0.0:443        0.0.0.0:*    users:(("nginx",pid=156484,fd=8),("nginx",pid=156483,fd=8),("nginx",pid=156481,fd=8),("nginx",pid=156480,fd=8),("nginx",pid=156479,fd=8),("nginx",pid=156478,fd=8),("nginx",pid=156477,fd=8),("nginx",pid=156476,fd=8),("nginx",pid=156475,fd=8),("nginx",pid=156474,fd=8),("nginx",pid=156473,fd=8),("nginx",pid=156472,fd=8),("nginx",pid=156455,fd=8))
+LISTEN 0      1000   10.255.255.254:53         0.0.0.0:*                                                                                                                                                                                                                                                                                                                                                             
+LISTEN 0      5           127.0.0.1:3000       0.0.0.0:*    users:(("python3",pid=177,fd=3))                                                                                                                                                                                                                                                                                                                         
+result=PASS exit=0
 
-$ systemctl stop company-api; curl -sk --noproxy '*' -o /dev/null -w 'API stopped: HTTP %{http_code}\n' https://app.company.local/api/hello; systemctl start company-api; sleep 2; tail -n 3 /var/log/nginx/company-app.error.log
+# [A4] Break the API on purpose and see what visitors get
+% With the API stopped, NGINX has nothing to talk to and answers 502 (bad gateway) with our friendly error page
+% The error log gives the real reason: connection refused. That tells you the backend is down, not NGINX
+% The API is started again right after
+$ systemctl stop company-api       # stop the API on purpose
+$ curl -sk -o /dev/null -w 'API stopped: HTTP %{http_code}\n' https://app.company.local/api/hello
 API stopped: HTTP 502
-2026/12/09 06:21:54 [error] 1339#1339: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
-2026/12/09 06:23:09 [error] 765#765: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
-2026/12/09 06:23:36 [error] 1355#1355: *18 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
-exit=0
-
+$ systemctl start company-api      # start it again
+$ tail -n 3 /var/log/nginx/company-app.error.log     # the real reason is in NGINX's error log
+2026/12/23 09:47:58 [error] 151886#151886: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
+2026/12/23 09:49:26 [error] 152761#152761: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
+2026/12/23 11:13:36 [error] 156474#156474: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
+result=PASS exit=0

@@ -1,9 +1,19 @@
 ### ASSIGNMENT 1 (Linux): users, groups, folders and permissions
 
+# Create the teams, the users and the folders, and decide who may touch what
+% Three groups: developers, devops, monitoring. Four users, each placed in their team's group
+% Four folders under /opt/company-app: app, logs, backups, config
+% chown picks the owner and group of a folder; chmod 2770 says the owner and the group can do everything and others nothing
+% The 2 in 2770 (setgid) means a new file automatically gets the folder's group, so teammates can edit each other's files
+% setfacl is for when a second group needs access too, for example devops also managing the app folder
 $ ./linux/setup-users.sh
 Done. Check with: getfacl /opt/company-app/app
-exit=0
+result=PASS exit=0
 
+# Prove the rules actually work, instead of just trusting them
+% It logs in as each user in turn and tries something: a developer edits the app, monitoring reads a log
+% PASS means the result was what we wanted. Monitoring must be able to read logs but not change or delete them
+% Everybody outside devops must be refused the config file, including a developer and the nobody user
 $ ./linux/test-permissions.sh
 PASS dev1   allow  create app file
 PASS dev2   allow  edit teammate's app file
@@ -15,15 +25,19 @@ PASS mon1   deny   delete log
 PASS mon1   deny   read config
 PASS dev1   deny   read config
 PASS nobody deny   read config
-exit=0
+result=PASS exit=0
 
+# Recreate the classic problem: a developer is in the right group but still cannot write
+% Cause: the file was created somewhere else and moved in with mv, so it kept its old owner and permissions
+% How to find it: id (is the user in the group?), ls -l (who owns the file?), getfacl (any ACL?), namei -l (can they enter every folder on the path?)
+% Fix: give the file the right group and group write (chgrp + chmod 660). Never chmod 777
 $ ./linux/reproduce-permission-issue.sh
 == 1. Break it: root makes a file elsewhere and MOVES it in
    (mv keeps the old owner and mode; setgid only applies to files created in the folder)
 dev1 write: Permission denied
 == 2. Investigate
 uid=1001(dev1) gid=1004(dev1) groups=1004(dev1),1001(developers)
--rw-r--r-- 1 root root 12 Dec  9 06:23 /opt/company-app/app/settings.py
+-rw-r--r-- 1 root root 12 Dec 23 11:13 /opt/company-app/app/settings.py
 # file: /opt/company-app/app/settings.py
 # owner: root
 # group: root
@@ -39,6 +53,5 @@ drwxrws--- root developers app
 -rw-r--r-- root root       settings.py
 == 3. Fix: right group + group write (never chmod 777)
 dev1 write: OK
--rw-rw----+ 1 root developers 19 Dec  9 06:23 /opt/company-app/app/settings.py
-exit=0
-
+-rw-rw----+ 1 root developers 19 Dec 23 11:13 /opt/company-app/app/settings.py
+result=PASS exit=0

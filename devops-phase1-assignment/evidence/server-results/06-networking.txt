@@ -1,12 +1,17 @@
 ### ASSIGNMENT 3 (Networking): the firewall fault on this same app
 
+# The story: SSH works but the website does not. Find out why
+% A pretend user is built on its own small network (a network namespace joined by a virtual cable)
+% A firewall rule is added that quietly drops traffic to ports 80 and 443. SSH on port 22 is untouched
+% Evidence: the user's request times out, and tcpdump shows the request (SYN) arriving but no reply (SYN-ACK) going back. So it is not DNS and not the app. The server is dropping it
+% iptables lists the rule with a counter going up. Deleting the rule fixes it, by IP and by domain
 $ ./networking/reproduce-firewall-fault.sh
 ### 1. Everything works
-vsrv@if23        UP             10.200.0.1/24 fe80::9c:10ff:fe8a:96f3/64 
-LISTEN 0      5           127.0.0.1:5000      0.0.0.0:*    users:(("python3",pid=1393,fd=3))                                                                                                                                                                                                                                                                                              
-LISTEN 0      5           127.0.0.1:3000      0.0.0.0:*    users:(("python3",pid=195,fd=3))                                                                                                                                                                                                                                                                                               
-LISTEN 0      511           0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=1523,fd=7),("nginx",pid=1522,fd=7),("nginx",pid=1521,fd=7),("nginx",pid=1520,fd=7),("nginx",pid=1519,fd=7),("nginx",pid=1518,fd=7),("nginx",pid=1517,fd=7),("nginx",pid=1515,fd=7),("nginx",pid=1514,fd=7),("nginx",pid=1513,fd=7),("nginx",pid=1512,fd=7),("nginx",pid=1511,fd=7),("nginx",pid=1510,fd=7))
-LISTEN 0      511           0.0.0.0:443       0.0.0.0:*    users:(("nginx",pid=1523,fd=8),("nginx",pid=1522,fd=8),("nginx",pid=1521,fd=8),("nginx",pid=1520,fd=8),("nginx",pid=1519,fd=8),("nginx",pid=1518,fd=8),("nginx",pid=1517,fd=8),("nginx",pid=1515,fd=8),("nginx",pid=1514,fd=8),("nginx",pid=1513,fd=8),("nginx",pid=1512,fd=8),("nginx",pid=1511,fd=8),("nginx",pid=1510,fd=8))
+vsrv@if247       UP             10.200.0.1/24 fe80::9c:10ff:fe8a:96f3/64 
+LISTEN 0      5           127.0.0.1:5000       0.0.0.0:*    users:(("python3",pid=156578,fd=3))                                                                                                                                                                                                                                                                                                                      
+LISTEN 0      511           0.0.0.0:80         0.0.0.0:*    users:(("nginx",pid=156742,fd=7),("nginx",pid=156740,fd=7),("nginx",pid=156739,fd=7),("nginx",pid=156738,fd=7),("nginx",pid=156737,fd=7),("nginx",pid=156736,fd=7),("nginx",pid=156735,fd=7),("nginx",pid=156734,fd=7),("nginx",pid=156733,fd=7),("nginx",pid=156732,fd=7),("nginx",pid=156731,fd=7),("nginx",pid=156730,fd=7),("nginx",pid=156728,fd=7))
+LISTEN 0      511           0.0.0.0:443        0.0.0.0:*    users:(("nginx",pid=156742,fd=8),("nginx",pid=156740,fd=8),("nginx",pid=156739,fd=8),("nginx",pid=156738,fd=8),("nginx",pid=156737,fd=8),("nginx",pid=156736,fd=8),("nginx",pid=156735,fd=8),("nginx",pid=156734,fd=8),("nginx",pid=156733,fd=8),("nginx",pid=156732,fd=8),("nginx",pid=156731,fd=8),("nginx",pid=156730,fd=8),("nginx",pid=156728,fd=8))
+LISTEN 0      5           127.0.0.1:3000       0.0.0.0:*    users:(("python3",pid=177,fd=3))                                                                                                                                                                                                                                                                                                                         
 PASS  server: local HTTPS (got 200)
 PASS  client: by IP (got 200)
 PASS  client: by name (got 200)
@@ -18,9 +23,9 @@ PASS  client: by name (got 000)
 ### 3. Find it with tcpdump: a SYN arrives but no SYN-ACK goes back
 tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
 listening on vsrv, link-type EN10MB (Ethernet), snapshot length 262144 bytes
-06:23:49.066860 IP 10.200.0.2.57176 > 10.200.0.1.443: Flags [S], seq 1791557463, win 64240, options [mss 1460,sackOK,TS val 1065614894 ecr 0,nop,wscale 10], length 0
-06:23:50.093577 IP 10.200.0.2.57176 > 10.200.0.1.443: Flags [S], seq 1791557463, win 64240, options [mss 1460,sackOK,TS val 1065615921 ecr 0,nop,wscale 10], length 0
-06:23:51.117543 IP 10.200.0.2.57176 > 10.200.0.1.443: Flags [S], seq 1791557463, win 64240, options [mss 1460,sackOK,TS val 1065616945 ecr 0,nop,wscale 10], length 0
+11:13:48.846140 IP 10.200.0.2.43120 > 10.200.0.1.443: Flags [S], seq 1629145931, win 64240, options [mss 1460,sackOK,TS val 3072648903 ecr 0,nop,wscale 10], length 0
+11:13:49.848685 IP 10.200.0.2.43120 > 10.200.0.1.443: Flags [S], seq 1629145931, win 64240, options [mss 1460,sackOK,TS val 3072649906 ecr 0,nop,wscale 10], length 0
+11:13:50.872602 IP 10.200.0.2.43120 > 10.200.0.1.443: Flags [S], seq 1629145931, win 64240, options [mss 1460,sackOK,TS val 3072650930 ecr 0,nop,wscale 10], length 0
 
 3 packets captured
 3 packets received by filter
@@ -28,8 +33,8 @@ listening on vsrv, link-type EN10MB (Ethernet), snapshot length 262144 bytes
 PASS  SYN seen, no SYN-ACK: the packets arrive, the server drops them
 
 ### 4. Find the rule: its packet counter goes up
-Chain INPUT (policy ACCEPT 2765 packets, 419K bytes)
-   10   600 DROP       6    --  vsrv   *       0.0.0.0/0            0.0.0.0/0            multiport dports 80,443
+Chain INPUT (policy ACCEPT 567 packets, 80682 bytes)
+    9   540 DROP       6    --  vsrv   *       0.0.0.0/0            0.0.0.0/0            multiport dports 80,443
 
 ### 5. Fix it: delete the rule
 PASS  client: by IP (got 200)
@@ -37,5 +42,4 @@ PASS  client: by name (got 200)
 PASS  client: /api/hello (got 200)
 
 Networking lab: all checks passed
-exit=0
-
+result=PASS exit=0
