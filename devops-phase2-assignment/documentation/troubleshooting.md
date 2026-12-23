@@ -101,3 +101,4 @@ Always in this order: **state** (`dc ps -a`) → **logs** (`dc logs`) → **netw
 | NGINX restarts in a loop | `dc logs nginx` gives file and line | fix or restore the config |
 | Backend down, NGINX running | 502 page, error log | start the backend |
 | Config change broke the site | `nginx -t` | `scripts/apply-nginx.sh` rolls back |
+| Browser shows a certificate warning | click the padlock: issuer equals subject, so it is self-signed | expected in the lab: nobody trusted signed it. Continue past it, or trust `nginx/certs/app.company.test.crt` on your machine. In production use a real CA (Let's Encrypt). Check with `curl --cacert nginx/certs/app.company.test.crt https://app.company.test/` |
