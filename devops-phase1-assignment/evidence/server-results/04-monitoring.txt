@@ -19,15 +19,15 @@ result=PASS exit=0
 % Each check writes one line with the time, either OK, WARN or CRIT, to the screen and to the log file
 % No CRIT anywhere means exit code 0
 $ server-health.sh /var/log/server-health.log
-2026-12-23 09:49:28+0000 [INFO] ---- health check on Fiftyfive ----
-2026-12-23 09:49:29+0000 [OK] CPU 0%
-2026-12-23 09:49:29+0000 [OK] Memory 9%
-2026-12-23 09:49:29+0000 [OK] Disk / 1%
-2026-12-23 09:49:30+0000 [OK] NGINX is running
-2026-12-23 09:49:30+0000 [OK] Port 80 is listening
-2026-12-23 09:49:30+0000 [OK] Port 443 is listening
-2026-12-23 09:49:30+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
-2026-12-23 09:49:30+0000 [INFO] summary: critical=0 warnings=0
+2026-12-23 11:13:38+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-23 11:13:39+0000 [OK] CPU 0%
+2026-12-23 11:13:39+0000 [OK] Memory 9%
+2026-12-23 11:13:39+0000 [OK] Disk / 1%
+2026-12-23 11:13:39+0000 [OK] NGINX is running
+2026-12-23 11:13:39+0000 [OK] Port 80 is listening
+2026-12-23 11:13:39+0000 [OK] Port 443 is listening
+2026-12-23 11:13:39+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-23 11:13:39+0000 [INFO] summary: critical=0 warnings=0
 result=PASS exit=0
 
 # Break NGINX on purpose and see if the script notices
@@ -36,13 +36,13 @@ result=PASS exit=0
 % NGINX is started again right after
 $ systemctl stop nginx                                   # stop NGINX on purpose
 $ server-health.sh /var/log/server-health.log            # exits 1 because NGINX is down
-2026-12-23 09:49:30+0000 [INFO] ---- health check on Fiftyfive ----
-2026-12-23 09:49:31+0000 [OK] CPU 1%
-2026-12-23 09:49:31+0000 [OK] Memory 9%
-2026-12-23 09:49:31+0000 [OK] Disk / 1%
-2026-12-23 09:49:31+0000 [CRIT] NGINX is NOT running
-2026-12-23 09:49:31+0000 [CRIT] Port 80 is NOT listening
-2026-12-23 09:49:31+0000 [CRIT] Port 443 is NOT listening
-2026-12-23 09:49:31+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
-2026-12-23 09:49:31+0000 [INFO] summary: critical=3 warnings=0
+2026-12-23 11:13:40+0000 [INFO] ---- health check on Fiftyfive ----
+2026-12-23 11:13:41+0000 [OK] CPU 0%
+2026-12-23 11:13:41+0000 [OK] Memory 9%
+2026-12-23 11:13:41+0000 [OK] Disk / 1%
+2026-12-23 11:13:41+0000 [CRIT] NGINX is NOT running
+2026-12-23 11:13:41+0000 [CRIT] Port 80 is NOT listening
+2026-12-23 11:13:41+0000 [CRIT] Port 443 is NOT listening
+2026-12-23 11:13:41+0000 [OK] Backend http://127.0.0.1:5000/health returned 200
+2026-12-23 11:13:41+0000 [INFO] summary: critical=3 warnings=0
 result=PASS exit=1

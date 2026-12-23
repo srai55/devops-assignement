@@ -164,7 +164,7 @@ step 03-nginx.txt 0 "systemctl is-active nginx company-frontend company-api" \
 step 03-nginx.txt 0 "systemctl is-enabled nginx company-frontend company-api" \
   "[A4] Will they start again by themselves after a reboot?" \
   "enabled means yes. This is how the assignment's start after reboot requirement is met"
-step 03-nginx.txt 0 "curl -sI http://app.company.local/" \
+step 03-nginx.txt 0 "curl -sI app.company.local          # no https:// given, so curl uses plain HTTP" \
   "[A5] Visit the plain HTTP address and see where it sends us" \
   "301 means moved permanently. The Location line shows the https address // So anyone using HTTP is pushed to the secure version automatically"
 step 03-nginx.txt 0 "curl -skf -D - https://app.company.local/" \

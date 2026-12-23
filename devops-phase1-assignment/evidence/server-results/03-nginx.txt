@@ -39,10 +39,10 @@ result=PASS exit=0
 # [A5] Visit the plain HTTP address and see where it sends us
 % 301 means moved permanently. The Location line shows the https address
 % So anyone using HTTP is pushed to the secure version automatically
-$ curl -sI http://app.company.local/
+$ curl -sI app.company.local          # no https:// given, so curl uses plain HTTP
 HTTP/1.1 301 Moved Permanently
 Server: nginx
-Date: Wed, 23 Dec 2026 09:49:26 GMT
+Date: Wed, 23 Dec 2026 11:13:35 GMT
 Content-Type: text/html
 Content-Length: 162
 Connection: keep-alive
@@ -56,7 +56,7 @@ result=PASS exit=0
 $ curl -skf -D - https://app.company.local/
 HTTP/1.1 200 OK
 Server: nginx
-Date: Wed, 23 Dec 2026 09:49:26 GMT
+Date: Wed, 23 Dec 2026 11:13:35 GMT
 Content-Type: text/html
 Content-Length: 30
 Connection: keep-alive
@@ -84,9 +84,9 @@ State  Recv-Q Send-Q  Local Address:Port  Peer Address:PortProcess
 LISTEN 0      4096    127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=108,fd=15))                                                                                                                                                                                                                                                                                                                
 LISTEN 0      4096       127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=108,fd=17))                                                                                                                                                                                                                                                                                                                
 LISTEN 0      4096        127.0.0.1:37687      0.0.0.0:*    users:(("containerd",pid=244,fd=15))                                                                                                                                                                                                                                                                                                                     
-LISTEN 0      5           127.0.0.1:5000       0.0.0.0:*    users:(("python3",pid=151982,fd=3))                                                                                                                                                                                                                                                                                                                      
-LISTEN 0      511           0.0.0.0:80         0.0.0.0:*    users:(("nginx",pid=152771,fd=7),("nginx",pid=152770,fd=7),("nginx",pid=152769,fd=7),("nginx",pid=152768,fd=7),("nginx",pid=152767,fd=7),("nginx",pid=152766,fd=7),("nginx",pid=152764,fd=7),("nginx",pid=152763,fd=7),("nginx",pid=152762,fd=7),("nginx",pid=152761,fd=7),("nginx",pid=152760,fd=7),("nginx",pid=152759,fd=7),("nginx",pid=152742,fd=7))
-LISTEN 0      511           0.0.0.0:443        0.0.0.0:*    users:(("nginx",pid=152771,fd=8),("nginx",pid=152770,fd=8),("nginx",pid=152769,fd=8),("nginx",pid=152768,fd=8),("nginx",pid=152767,fd=8),("nginx",pid=152766,fd=8),("nginx",pid=152764,fd=8),("nginx",pid=152763,fd=8),("nginx",pid=152762,fd=8),("nginx",pid=152761,fd=8),("nginx",pid=152760,fd=8),("nginx",pid=152759,fd=8),("nginx",pid=152742,fd=8))
+LISTEN 0      5           127.0.0.1:5000       0.0.0.0:*    users:(("python3",pid=152865,fd=3))                                                                                                                                                                                                                                                                                                                      
+LISTEN 0      511           0.0.0.0:80         0.0.0.0:*    users:(("nginx",pid=156484,fd=7),("nginx",pid=156483,fd=7),("nginx",pid=156481,fd=7),("nginx",pid=156480,fd=7),("nginx",pid=156479,fd=7),("nginx",pid=156478,fd=7),("nginx",pid=156477,fd=7),("nginx",pid=156476,fd=7),("nginx",pid=156475,fd=7),("nginx",pid=156474,fd=7),("nginx",pid=156473,fd=7),("nginx",pid=156472,fd=7),("nginx",pid=156455,fd=7))
+LISTEN 0      511           0.0.0.0:443        0.0.0.0:*    users:(("nginx",pid=156484,fd=8),("nginx",pid=156483,fd=8),("nginx",pid=156481,fd=8),("nginx",pid=156480,fd=8),("nginx",pid=156479,fd=8),("nginx",pid=156478,fd=8),("nginx",pid=156477,fd=8),("nginx",pid=156476,fd=8),("nginx",pid=156475,fd=8),("nginx",pid=156474,fd=8),("nginx",pid=156473,fd=8),("nginx",pid=156472,fd=8),("nginx",pid=156455,fd=8))
 LISTEN 0      1000   10.255.255.254:53         0.0.0.0:*                                                                                                                                                                                                                                                                                                                                                             
 LISTEN 0      5           127.0.0.1:3000       0.0.0.0:*    users:(("python3",pid=177,fd=3))                                                                                                                                                                                                                                                                                                                         
 result=PASS exit=0
@@ -102,4 +102,5 @@ $ systemctl start company-api      # start it again
 $ tail -n 3 /var/log/nginx/company-app.error.log     # the real reason is in NGINX's error log
 2026/12/23 09:47:58 [error] 151886#151886: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
 2026/12/23 09:49:26 [error] 152761#152761: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
+2026/12/23 11:13:36 [error] 156474#156474: *6 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: app.company.local, request: "GET /api/hello HTTP/1.1", upstream: "http://127.0.0.1:5000/api/hello", host: "app.company.local"
 result=PASS exit=0

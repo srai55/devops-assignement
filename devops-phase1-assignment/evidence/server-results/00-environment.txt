@@ -4,7 +4,7 @@
 % Which Linux version, how many CPUs, how much memory and disk, and the IP addresses
 % So anyone reading the results knows what they were produced on
 $ date
-Wed Dec 23 09:49:20 UTC 2026
+Wed Dec 23 11:13:25 UTC 2026
 $ grep PRETTY_NAME /etc/os-release     # which Linux
 PRETTY_NAME="Ubuntu 24.04.5 LTS"
 $ uname -r                             # kernel version
@@ -15,7 +15,7 @@ $ nproc                                # CPUs
 12
 $ free -h                              # memory
                total        used        free      shared  buff/cache   available
-Mem:           7.6Gi       731Mi       5.8Gi       3.6Mi       1.3Gi       6.9Gi
+Mem:           7.6Gi       753Mi       6.5Gi       3.6Mi       560Mi       6.9Gi
 Swap:          2.0Gi          0B       2.0Gi
 $ df -h /                              # disk
 Filesystem      Size  Used Avail Use% Mounted on

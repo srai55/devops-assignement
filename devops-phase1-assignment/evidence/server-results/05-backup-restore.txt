@@ -5,8 +5,8 @@
 % It is written to a .partial file first and renamed only after it is checked, so a half-made backup never looks finished
 % A checksum is saved next to it, and only the newest 7 backups are kept
 $ backup-script.sh
-2026-12-23 09:49:31 backup created: /opt/company-app/backups/company-app_2026-12-23_094931.tar.gz (4.0K)
-2026-12-23 09:49:31 removed old backup: /opt/company-app/backups/company-app_2026-12-09_065555.tar.gz
+2026-12-23 11:13:41 backup created: /opt/company-app/backups/company-app_2026-12-23_111341.tar.gz (4.0K)
+2026-12-23 11:13:41 removed old backup: /opt/company-app/backups/company-app_2026-12-09_073410.tar.gz
 result=PASS exit=0
 
 # Prove the backup can really be restored
@@ -14,7 +14,7 @@ result=PASS exit=0
 % It is unpacked into a brand new empty folder, never over the live app
 % diff compares the restored copy with the live app. No differences means the restore works
 $ ./linux/restore.sh "$(ls -1t /opt/company-app/backups/company-app_*.tar.gz | head -1)" /tmp/restore-test     # restore the newest backup into a new folder
-company-app_2026-12-23_094931.tar.gz: OK
+company-app_2026-12-23_111341.tar.gz: OK
 Restored to /tmp/restore-test. Check it, then copy what you need into the live folder.
 $ diff -r /opt/company-app/app /tmp/restore-test/app && echo 'restore matches the live app'     # same as the live app?
 restore matches the live app

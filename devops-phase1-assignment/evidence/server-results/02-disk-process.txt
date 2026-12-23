@@ -9,7 +9,7 @@ none            3.9G     0  3.9G   0% /usr/lib/modules/6.18.33.2-microsoft-stand
 none            3.9G  4.0K  3.9G   1% /mnt/wsl
 drivers         200G  197G  2.8G  99% /usr/lib/wsl/drivers
 /dev/sde       1007G  3.7G  953G   1% /
-none            3.9G   56K  3.9G   1% /mnt/wslg
+none            3.9G   64K  3.9G   1% /mnt/wslg
 none            3.9G     0  3.9G   0% /usr/lib/wsl/lib
 rootfs          3.8G  2.8M  3.8G   1% /init
 none            3.9G  580K  3.8G   1% /run
@@ -26,7 +26,7 @@ Filesystem       Inodes   IUsed    IFree IUse% Mounted on
 none             996177       5   996172    1% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
 none             996177       2   996175    1% /mnt/wsl
 drivers             999 -999001  1000000     - /usr/lib/wsl/drivers
-/dev/sde       67108864   71028 67037836    1% /
+/dev/sde       67108864   71041 67037823    1% /
 none             996177      24   996153    1% /mnt/wslg
 none             996177       5   996172    1% /usr/lib/wsl/lib
 rootfs           994738      12   994726    1% /init
@@ -69,23 +69,23 @@ result=PASS exit=0
 % Warning signs: it runs from /tmp, it has a random name, or it makes odd outside connections
 $ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%cpu | head -8
     PID    PPID USER     COMMAND         %CPU %MEM
- 152369  152310 root     bash             3.2  0.0
-    337       1 root     dockerd          2.0  1.2
+    337       1 root     dockerd          2.1  1.2
     244       1 root     containerd       1.4  0.8
- 151982       1 company+ python3          0.2  0.2
+ 156082  155807 root     bash             0.9  0.0
+ 155807  155803 root     bash             0.2  0.0
      95       1 root     systemd-udevd    0.0  0.0
       1       0 root     systemd          0.0  0.1
-     46       1 root     systemd-journal  0.0  0.2
+ 152865       1 company+ python3          0.0  0.2
 result=PASS exit=0
 
 # Which processes use the most memory?
 % Same idea sorted by memory. A process that keeps growing and never shrinks may be leaking memory
 $ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%mem | head -8
     PID    PPID USER     COMMAND         %CPU %MEM
-    337       1 root     dockerd          2.0  1.2
+    337       1 root     dockerd          2.1  1.2
     244       1 root     containerd       1.4  0.8
     275       1 root     unattended-upgr  0.0  0.2
- 151982       1 company+ python3          0.2  0.2
+ 152865       1 company+ python3          0.0  0.2
     177       1 company+ python3          0.0  0.2
      46       1 root     systemd-journal  0.0  0.2
       1       0 root     systemd          0.0  0.1
