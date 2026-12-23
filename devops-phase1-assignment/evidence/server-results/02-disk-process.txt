@@ -1,77 +1,92 @@
 ### ASSIGNMENT 1 (Linux): disk space and processes
 
-$ df -h; df -i
+# How full is the disk, and are we running out of file slots?
+% df -h shows space used and free. df -i shows inodes, the number of files a disk can hold
+% A disk can be full even with free space if the inodes run out
+$ df -h                # space used and free
 Filesystem      Size  Used Avail Use% Mounted on
 none            3.9G     0  3.9G   0% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
 none            3.9G  4.0K  3.9G   1% /mnt/wsl
-drivers         200G  195G  4.6G  98% /usr/lib/wsl/drivers
-/dev/sde       1007G  1.8G  954G   1% /
-none            3.9G   36K  3.9G   1% /mnt/wslg
+drivers         200G  197G  2.8G  99% /usr/lib/wsl/drivers
+/dev/sde       1007G  3.7G  953G   1% /
+none            3.9G   64K  3.9G   1% /mnt/wslg
 none            3.9G     0  3.9G   0% /usr/lib/wsl/lib
 rootfs          3.8G  2.8M  3.8G   1% /init
-none            3.9G  528K  3.8G   1% /run
+none            3.9G  580K  3.8G   1% /run
 none            3.9G     0  3.9G   0% /run/lock
 none            3.9G     0  3.9G   0% /run/shm
 none            3.9G   80K  3.9G   1% /mnt/wslg/versions.txt
 none            3.9G   80K  3.9G   1% /mnt/wslg/doc
-C:\             200G  195G  4.6G  98% /mnt/c
-D:\             179G  124G   55G  70% /mnt/d
+C:\             200G  197G  2.8G  99% /mnt/c
+D:\             179G  134G   46G  75% /mnt/d
 tmpfs           779M   20K  779M   1% /run/user/0
+tmpfs           779M   20K  779M   1% /run/user/1000
+$ df -i                # inodes: how many more files the disk can hold
 Filesystem       Inodes   IUsed    IFree IUse% Mounted on
-none             996178       5   996173    1% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
-none             996178       2   996176    1% /mnt/wsl
+none             996177       5   996172    1% /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2
+none             996177       2   996175    1% /mnt/wsl
 drivers             999 -999001  1000000     - /usr/lib/wsl/drivers
-/dev/sde       67108864   50633 67058231    1% /
-none             996178      23   996155    1% /mnt/wslg
-none             996178       5   996173    1% /usr/lib/wsl/lib
+/dev/sde       67108864   71041 67037823    1% /
+none             996177      24   996153    1% /mnt/wslg
+none             996177       5   996172    1% /usr/lib/wsl/lib
 rootfs           994738      12   994726    1% /init
-none             996178     563   995615    1% /run
-none             996178       2   996176    1% /run/lock
-none             996178       1   996177    1% /run/shm
-none             996178      53   996125    1% /mnt/wslg/versions.txt
-none             996178      53   996125    1% /mnt/wslg/doc
+none             996177     607   995570    1% /run
+none             996177       2   996175    1% /run/lock
+none             996177       1   996176    1% /run/shm
+none             996177      53   996124    1% /mnt/wslg/versions.txt
+none             996177      53   996124    1% /mnt/wslg/doc
 C:\                 999 -999001  1000000     - /mnt/c
 D:\                 999 -999001  1000000     - /mnt/d
 tmpfs            199235      44   199191    1% /run/user/0
-exit=0
+tmpfs            199235      43   199192    1% /run/user/1000
+result=PASS exit=0
 
+# Find the biggest folders on the disk
+% du measures folder sizes, sort puts the biggest first, head keeps the top few
+% The biggest folder is the first suspect when the disk fills up
 $ du -xh --max-depth=1 / 2>/dev/null | sort -rh | head -6
-1.8G	/
-1.2G	/usr
-644M	/var
+3.7G	/
+2.2G	/var
+1.5G	/usr
 6.9M	/home
-4.4M	/etc
-960K	/root
-exit=0
+4.5M	/etc
+1.1M	/root
+result=PASS exit=0
 
+# Look inside /var, where logs and caches usually grow
+% Old rotated logs (.gz) and package caches are usually safe to clean. Databases, config files and anything unknown are not
 $ du -xh --max-depth=1 /var 2>/dev/null | sort -rh | head -6
-644M	/var
-269M	/var/log
-243M	/var/lib
-132M	/var/cache
-788K	/var/backups
+2.2G	/var
+1.4G	/var/lib
+518M	/var/log
+286M	/var/cache
+1.1M	/var/backups
 36K	/var/tmp
-exit=0
+result=PASS exit=0
 
+# Which processes use the most CPU?
+% Check who owns the process, which process started it, and where its program file lives before deciding it is a problem
+% Warning signs: it runs from /tmp, it has a random name, or it makes odd outside connections
 $ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%cpu | head -8
     PID    PPID USER     COMMAND         %CPU %MEM
-      1       0 root     systemd         15.1  0.1
-   1071     364 root     bash             2.3  0.0
-     52       1 root     systemd-journal  1.9  0.1
-    195       1 company+ python3          1.9  0.2
-    257       1 root     unattended-upgr  1.8  0.2
-    105       1 root     systemd-udevd    1.7  0.0
-    221       1 syslog   rsyslogd         1.2  0.0
-exit=0
+    337       1 root     dockerd          2.1  1.2
+    244       1 root     containerd       1.4  0.8
+ 156082  155807 root     bash             0.9  0.0
+ 155807  155803 root     bash             0.2  0.0
+     95       1 root     systemd-udevd    0.0  0.0
+      1       0 root     systemd          0.0  0.1
+ 152865       1 company+ python3          0.0  0.2
+result=PASS exit=0
 
+# Which processes use the most memory?
+% Same idea sorted by memory. A process that keeps growing and never shrinks may be leaking memory
 $ ps -eo pid,ppid,user,comm,%cpu,%mem --sort=-%mem | head -8
     PID    PPID USER     COMMAND         %CPU %MEM
-    257       1 root     unattended-upgr  1.8  0.2
-    811       1 company+ python3          0.5  0.2
-    195       1 company+ python3          1.8  0.2
-      1       0 root     systemd         15.1  0.1
-    212       1 root     wsl-pro-service  1.1  0.1
-    120       1 systemd+ systemd-resolve  1.1  0.1
-     52       1 root     systemd-journal  1.9  0.1
-exit=0
-
+    337       1 root     dockerd          2.1  1.2
+    244       1 root     containerd       1.4  0.8
+    275       1 root     unattended-upgr  0.0  0.2
+ 152865       1 company+ python3          0.0  0.2
+    177       1 company+ python3          0.0  0.2
+     46       1 root     systemd-journal  0.0  0.2
+      1       0 root     systemd          0.0  0.1
+result=PASS exit=0
