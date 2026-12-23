@@ -80,19 +80,20 @@ SCENES = [
 
 
 def parse(path):
+    """Steps with a title and a list of commands, each with its own output."""
     steps, cur = [], None
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         if line.startswith("### "):
             continue
         if line.startswith("# ") and (cur is None or cur["done"]):
-            cur = {"title": line[2:], "cmd": "", "out": [], "done": False}
+            cur = {"title": line[2:], "cmds": [], "done": False}
             steps.append(cur)
-        elif cur and line.startswith("$ ") and not cur["cmd"]:
-            cur["cmd"] = line[2:]
+        elif cur and not cur["done"] and line.startswith("$ "):
+            cur["cmds"].append({"c": line[2:], "o": []})
         elif cur and line.startswith("result="):
             cur["done"] = True
-        elif cur and not cur["done"]:
-            cur["out"].append(line)
+        elif cur and not cur["done"] and cur["cmds"]:
+            cur["cmds"][-1]["o"].append(line)
     return steps
 
 
@@ -112,7 +113,7 @@ def build_scene(spec):
     events = []
     for s in steps:
         broken = bool(spec["bad"]) and s["title"].startswith(("Break", "Investigate"))
-        events.append({"t": s["title"], "c": s["cmd"], "o": clean(s["out"]), "bad": spec["bad"] if broken else []})
+        events.append({"t": s["title"], "k": [{"c": k["c"], "o": clean(k["o"])} for k in s["cmds"]], "bad": spec["bad"] if broken else []})
     return {"title": spec["title"], "text": spec["text"], "notice": spec["notice"], "events": events}
 
 
@@ -120,7 +121,7 @@ def main():
     if not EVIDENCE.is_dir():
         raise SystemExit("No results in %s. Run: sudo bash run-on-server.sh" % EVIDENCE)
     scenes = [build_scene(s) for s in SCENES]
-    total = sum(len(s["events"]) for s in scenes)
+    total = sum(len(e["k"]) for s in scenes for e in s["events"])
     data = json.dumps(scenes, ensure_ascii=False).replace("</", "<\\/")
     page = import_module("replay_template").TEMPLATE.replace("@@DATA@@", data).replace("@@TOTAL@@", str(total))
     OUT.write_text(page, encoding="utf-8", newline="\n")

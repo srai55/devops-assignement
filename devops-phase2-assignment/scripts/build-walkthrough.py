@@ -28,21 +28,21 @@ def heading(path):
 
 
 def parse(path):
-    """Return a list of steps: title, command, output, result."""
+    """Return a list of steps. Each step has a title, a list of commands (each with its own output) and a result."""
     steps, cur = [], None
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         if line.startswith("### "):
             continue
-        if line.startswith("# ") and cur is None or (line.startswith("# ") and cur and cur["done"]):
-            cur = {"title": line[2:], "cmd": "", "out": [], "result": "", "done": False}
+        if line.startswith("# ") and (cur is None or cur["done"]):
+            cur = {"title": line[2:], "cmds": [], "done": False, "result": ""}
             steps.append(cur)
-        elif cur and line.startswith("$ ") and not cur["cmd"]:
-            cur["cmd"] = line[2:]
+        elif cur and not cur["done"] and line.startswith("$ "):
+            cur["cmds"].append({"c": line[2:], "o": []})
         elif cur and line.startswith("result="):
             cur["result"] = "PASS" if "result=PASS" in line else "FAIL"
             cur["done"] = True
-        elif cur and not cur["done"]:
-            cur["out"].append(line)
+        elif cur and not cur["done"] and cur["cmds"]:
+            cur["cmds"][-1]["o"].append(line)
     return steps
 
 
@@ -63,7 +63,7 @@ def main():
         key = f.name[:2]
         blurb = INTRO.get(key, FAILURE_INTRO)
         steps = [
-            {"t": s["title"], "h": HOW.get(s["title"], []), "c": s["cmd"], "o": clean(s["out"]), "r": s["result"] or "?"}
+            {"t": s["title"], "h": HOW.get(s["title"], []), "k": [{"c": k["c"], "o": clean(k["o"])} for k in s["cmds"]], "r": s["result"] or "?"}
             for s in parse(f)
         ]
         sections.append({"key": key, "title": heading(f), "blurb": blurb, "file": f.name, "steps": steps})
@@ -95,7 +95,7 @@ pre{background:#0f1523;color:#d7def0;padding:14px;border-radius:8px;overflow:aut
 .sn{flex:none;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:#eef1f8;color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:13px}
 .sb{min-width:0;flex:1}.why{font-weight:600;margin-bottom:6px}
 .how{margin:0 0 10px;padding:10px 14px 10px 30px;background:#f1f6ff;border-left:3px solid var(--acc);border-radius:6px;color:#2b3550;font-size:14px}.how li{margin:3px 0}
-pre.cmd{background:#fff8e6;color:#5a4300;border:1px solid #f0dca0;max-height:none;white-space:pre-wrap;word-break:break-all}
+pre.cmd{background:#fff8e6;color:#5a4300;border:1px solid #f0dca0;max-height:none;white-space:pre-wrap;word-break:break-all;margin:0 0 4px}.cmt{color:#8a7a45;font-style:italic}.pr{color:#14612b;font-weight:700}pre.out{max-height:240px;margin:0}
 details summary{cursor:pointer;color:var(--acc);font-size:14px;margin:4px 0}
 .badge{font-size:12px;padding:1px 7px;border-radius:10px;margin-left:6px}.badge.ok{background:#dcf5e3;color:#14612b}.badge.bad{background:#fde0e0;color:#8a1c1c}
 .term{border-radius:8px;overflow:hidden;background:#0f1523;margin:0 0 6px}.bar{background:#1b2338;color:#9fb0d6;font:12px system-ui;padding:6px 12px}.term pre{margin:0;border-radius:0}
@@ -134,6 +134,20 @@ function show(v) {
   document.getElementById('b1').classList.toggle('on', v === 'overview');
   document.getElementById('b2').classList.toggle('on', v === 'steps');
 }
+function cmdLine(c) {
+  const pre = el('pre', 'cmd');
+  for (const l of c.split('\\n')) {
+    const m = l.match(/^(.*?)\\s{2,}#\\s(.*)$/);
+    pre.append(el('span', 'pr', '$ '), document.createTextNode(m ? m[1] : l));
+    if (m) pre.append(el('span', 'cmt', '   # ' + m[2]));
+    pre.append(document.createTextNode('\\n'));
+  }
+  return pre;
+}
+function outBox(o) {
+  const term = el('div', 'term'); term.append(el('pre', 'out', o || '(no output)'));
+  return term;
+}
 function draw() {
   const q = document.getElementById('q').value.toLowerCase();
   const onlyBad = document.getElementById('bad').checked;
@@ -150,16 +164,13 @@ function draw() {
     const group = el('div'); group.append(el('h3', '', s.title)); let shown = 0;
     for (const x of s.steps) {
       n++;
-      if ((onlyBad && x.r === 'PASS') || (q && !(x.t + x.h.join(' ') + x.c + x.o).toLowerCase().includes(q))) continue;
+      if ((onlyBad && x.r === 'PASS') || (q && !(x.t + x.h.join(' ') + x.k.map(k => k.c + k.o).join(' ')).toLowerCase().includes(q))) continue;
       shown++;
       const row = el('div', 'st'), sb = el('div', 'sb'), why = el('div', 'why', x.t);
       why.append(el('span', 'badge ' + (x.r === 'PASS' ? 'ok' : 'bad'), x.r));
-      const d = el('details'), term = el('div', 'term');
-      term.append(el('div', 'bar', 'output'), el('pre', '', x.o || '(no output)'));
-      d.append(el('summary', '', 'Show the real output'), term);
       sb.append(why);
       if (x.h.length) { const ul = el('ul', 'how'); for (const t of x.h) ul.append(el('li', '', t)); sb.append(ul); }
-      sb.append(el('pre', 'cmd', '$ ' + x.c), d);
+      for (const k of x.k) sb.append(cmdLine(k.c), outBox(k.o));
       row.append(el('div', 'sn', n), sb); group.append(row);
     }
     if (shown) st.append(group);

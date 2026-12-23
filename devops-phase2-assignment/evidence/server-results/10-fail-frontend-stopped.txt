@@ -1,27 +1,35 @@
 ### Failure 1: frontend container is stopped
 
 # Break: stopping the frontend gives 502
-$ expect 200 /; dc stop frontend >/dev/null 2>&1; expect 502 /; expect 200 /api/health
-HTTP 200 from / (expected)
-HTTP 502 from / (expected)
-HTTP 200 from /api/health (expected)
+$ docker compose stop frontend
+ Container company-app-frontend-1  Stopping
+ Container company-app-frontend-1  Stopped
+$ curl -sk -o /dev/null -w 'page: HTTP %{http_code}\n' https://app.company.test/
+page: HTTP 502
+$ curl -sk -o /dev/null -w 'api:  HTTP %{http_code}\n' https://app.company.test/api/health     # the API still works
+api:  HTTP 200
 result=PASS exit=0
 
 # Investigate: status and logs
-$ dc ps -a --format '{{.Service}}  {{.Status}}' | has 'frontend +Exited'; dc logs --tail 3 frontend; dc logs --tail 3 nginx
-backend  Up 2 minutes (healthy)
-frontend  Exited (0) 11 seconds ago
+$ docker compose ps -a --format '{{.Service}}  {{.Status}}'
+backend  Up About a minute (healthy)
+frontend  Exited (0) 13 seconds ago
 nginx  Up 2 minutes (healthy)
 postgres  Up 2 minutes (healthy)
+$ docker compose logs --tail 3 frontend
 frontend-1  | GET /nope
 frontend-1  | GET /
 frontend-1  | GET /
-nginx-1  | 172.28.0.1 - - [14/Dec/2026:09:28:29 +0000] "GET / HTTP/1.1" 301 162 "-" "curl/8.5.0"
-nginx-1  | 172.28.0.1 - - [14/Dec/2026:09:29:06 +0000] "HEAD /api/health HTTP/1.1" 301 0 "-" "curl/8.5.0"
-nginx-1  | 172.28.0.1 - - [14/Dec/2026:09:29:06 +0000] "HEAD / HTTP/1.1" 301 0 "-" "curl/8.5.0"
+$ docker compose logs --tail 3 nginx
+nginx-1  | 172.28.0.1 - - [23/Dec/2026:09:37:01 +0000] "GET / HTTP/1.1" 301 162 "-" "curl/8.5.0"
+nginx-1  | 172.28.0.1 - - [23/Dec/2026:09:37:31 +0000] "HEAD /api/health HTTP/1.1" 301 0 "-" "curl/8.5.0"
+nginx-1  | 172.28.0.1 - - [23/Dec/2026:09:37:31 +0000] "HEAD / HTTP/1.1" 301 0 "-" "curl/8.5.0"
 result=PASS exit=0
 
 # Fix and verify
-$ dc start frontend >/dev/null 2>&1; expect 200 /
-HTTP 200 from / (expected)
+$ docker compose start frontend
+ Container company-app-frontend-1  Starting
+ Container company-app-frontend-1  Started
+$ curl -sk -o /dev/null -w 'HTTP %{http_code}\n' https://app.company.test/
+HTTP 200
 result=PASS exit=0

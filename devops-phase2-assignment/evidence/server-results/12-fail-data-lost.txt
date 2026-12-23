@@ -1,15 +1,23 @@
 ### Failure 3: database data disappears
 
 # Break: database recreated on the wrong volume, data is gone
-$ http /api/messages | has 'run1797240227 compose'; dc -f docker/failures/wrong-volume.yml up -d --wait postgres >/dev/null 2>&1; expect 200 /api/ready; out=$(http /api/messages); echo "messages: $out"; [ "$out" = '[]' ]
-[{"id":4,"text":"test-'); DROP TABLE messages;--"},{"id":3,"text":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"id":2,"text":"test-1797240541848928199"},{"id":1,"text":"run1797240227 compose"}]
-HTTP 200 from /api/ready (expected)
-messages: []
+$ docker compose -f docker/docker-compose.yml -f docker/failures/wrong-volume.yml up -d --wait postgres
+ Volume company-app_wrongdata  Creating
+ Volume company-app_wrongdata  Created
+ Container company-app-postgres-1  Recreate
+ Container company-app-postgres-1  Recreated
+ Container company-app-postgres-1  Starting
+ Container company-app-postgres-1  Started
+ Container company-app-postgres-1  Waiting
+ Container company-app-postgres-1  Healthy
+$ curl -sk https://app.company.test/api/messages      # [] means the table is empty
+[]
 result=PASS exit=0
 
 # Investigate: another volume is mounted, the old one still exists
-$ docker inspect -f '{{range .Mounts}}{{.Name}} -> {{.Destination}}{{end}}' $(dc ps -q postgres) | has '^company-app_wrongdata '; docker volume ls --filter name=company-app | has 'company-app_pgdata'
+$ docker inspect -f '{{range .Mounts}}{{.Name}} -> {{.Destination}}{{end}}' company-app-postgres-1
 company-app_wrongdata -> /var/lib/postgresql/data
+$ docker volume ls --filter name=company-app
 DRIVER    VOLUME NAME
 local     company-app_nginx-logs
 local     company-app_pgdata
@@ -17,8 +25,15 @@ local     company-app_wrongdata
 result=PASS exit=0
 
 # Fix and verify: the data is back
-$ dc up -d --wait postgres >/dev/null 2>&1; expect 200 /api/ready; http /api/messages | has 'run1797240227 compose'; docker volume rm company-app_wrongdata
-HTTP 200 from /api/ready (expected)
-[{"id":4,"text":"test-'); DROP TABLE messages;--"},{"id":3,"text":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"id":2,"text":"test-1797240541848928199"},{"id":1,"text":"run1797240227 compose"}]
+$ docker compose up -d --wait postgres                # back to the normal volume
+ Container company-app-postgres-1  Recreate
+ Container company-app-postgres-1  Recreated
+ Container company-app-postgres-1  Starting
+ Container company-app-postgres-1  Started
+ Container company-app-postgres-1  Waiting
+ Container company-app-postgres-1  Healthy
+$ curl -sk https://app.company.test/api/messages
+[{"id":4,"text":"test-'); DROP TABLE messages;--"},{"id":3,"text":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"id":2,"text":"test-1798018650351147184"},{"id":1,"text":"run1798018387 compose"}]
+$ docker volume rm company-app_wrongdata              # remove the empty volume we created by mistake
 company-app_wrongdata
 result=PASS exit=0

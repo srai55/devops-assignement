@@ -21,7 +21,7 @@ h2{font-size:19px;margin:0 0 6px}.text{margin:0 0 10px;color:#34405a}
 .bar{display:flex;gap:7px;align-items:center;background:#2b3245;color:#c8d1ea;font:13px system-ui;padding:8px 12px}
 .d{width:10px;height:10px;border-radius:50%}.bar b{margin-left:6px}.bar .ev{margin-left:auto;color:#8ea0cc}
 pre{margin:0;padding:12px 14px;height:420px;overflow:auto;color:#d7def0;font:13px/1.5 Consolas,"Cascadia Mono",monospace;white-space:pre-wrap;word-break:break-all}
-.pr{color:#7ee787;font-weight:700}.cm{color:#f2cc60}.g{color:#7ee787}.r{color:#ff7b72;font-weight:700}.ti{color:#8ea0cc}
+.pr{color:#7ee787;font-weight:700}.cm{color:#f2cc60}.g{color:#7ee787}.r{color:#ff7b72;font-weight:700}.ti{color:#8ea0cc}.cmt{color:#8ea0cc;font-style:italic}
 .cur::after{content:"\\2588";color:#d7def0;animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
 table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}
 .final{display:none}.final.on{display:block}
@@ -90,6 +90,10 @@ function colour(line) {
   if (/\\b(FAIL|error|refused|Exited|502|503|403|413|unhealthy|FATAL|exit=137)\\b/i.test(line)) return '<span class="r">' + e + '</span>';
   return e;
 }
+function cmdHtml(full) {
+  const m = full.match(/^(.*?)\\s{2,}#\\s(.*)$/);
+  return m ? '<span class="cm">' + esc(m[1]) + '</span><span class="cmt">   # ' + esc(m[2]) + '</span>' : '<span class="cm">' + esc(full) + '</span>';
+}
 function setScene(i) {
   SCENES.forEach((_, k) => { $('pl' + k).className = 'pill' + (k === i ? ' on' : (k < i ? ' done' : '')); });
   $('final').classList.toggle('on', i === SCENES.length - 1);
@@ -107,23 +111,25 @@ async function play(i, fast) {
     paint(e.bad);
     $('ev').textContent = 'step ' + (k + 1) + ' of ' + evs.length;
     const head = document.createElement('div'); head.className = 'ti'; head.textContent = '# ' + e.t; tm.appendChild(head);
-    const line = document.createElement('div'); tm.appendChild(line);
-    const full = '$ ' + e.c;
-    if (fast) { line.innerHTML = '<span class="cm">' + esc(full) + '</span>'; }
-    else {
-      for (let c = 0; c <= full.length; c += 3) {
-        if (my !== token) return;
-        line.innerHTML = '<span class="cm">' + esc(full.slice(0, c)) + '</span><span class="cur"></span>';
-        await sleep(8);
+    for (const k of e.k) {
+      const line = document.createElement('div'); tm.appendChild(line);
+      const full = '$ ' + k.c;
+      if (fast) { line.innerHTML = cmdHtml(full); }
+      else {
+        for (let c = 0; c <= full.length; c += 3) {
+          if (my !== token) return;
+          line.innerHTML = '<span class="cm">' + esc(full.slice(0, c)) + '</span><span class="cur"></span>';
+          await sleep(8);
+        }
+        line.innerHTML = cmdHtml(full);
       }
-      line.innerHTML = '<span class="cm">' + esc(full) + '</span>';
-    }
-    const out = document.createElement('div'); tm.appendChild(out);
-    for (const l of (e.o || '(no output)').split('\\n')) {
-      if (my !== token) return;
-      const d = document.createElement('div'); d.innerHTML = colour(l) || '&nbsp;'; out.appendChild(d);
-      tm.scrollTop = tm.scrollHeight;
-      if (!fast) await sleep(25);
+      const out = document.createElement('div'); tm.appendChild(out);
+      for (const l of (k.o || '(no output)').split('\\n')) {
+        if (my !== token) return;
+        const d = document.createElement('div'); d.innerHTML = colour(l) || '&nbsp;'; out.appendChild(d);
+        tm.scrollTop = tm.scrollHeight;
+        if (!fast) await sleep(20);
+      }
     }
     tm.appendChild(document.createElement('br'));
     if (!fast) await sleep(450);
