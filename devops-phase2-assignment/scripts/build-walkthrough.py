@@ -104,7 +104,7 @@ svg{width:100%;height:auto}
 </style><main>
 <p><a href="../index.html">&larr; All assignments</a></p>
 <h1>DevOps Phase 2: lab walkthrough</h1>
-<p class="sub">Docker, Docker Compose and NGINX. @@PASSED@@ of @@TOTAL@@ steps passed in the last real run.</p>
+<p class="sub">Docker, Docker Compose and NGINX. @@PASSED@@ of @@TOTAL@@ steps passed in the last real run. <a href="lab-replay.html" style="font-weight:600">New: animated replay, works then fails &rarr;</a></p>
 <div class="live"><a href="https://localhost/" target="_blank">Open the live app</a>
 <a class="alt" href="https://localhost/api/health" target="_blank">API health</a>
 <a class="alt" href="https://localhost/api/messages" target="_blank">Saved messages (from PostgreSQL)</a></div>
